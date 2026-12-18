@@ -1,0 +1,6 @@
+.nsh/
+target/
+dist/
+# The updater's signing key: the public half is in nsh.json, this one signs
+# the release manifest and must never reach the repository.
+keys/*.secret
