@@ -319,13 +319,6 @@ function Sidebar() {
 							},
 						),
 					)}
-					{groups().length === 0 ? (
-						<Text
-							style={{ paddingHorizontal: 10, fontSize: 14, color: "#78716c" }}
-						>
-							No group yet: right-click a swatch to make one.
-						</Text>
-					) : null}
 				</View>
 			</Scroll>
 
@@ -704,7 +697,7 @@ function SwatchCard(props: { swatch: Swatch }) {
 			// message keeps it: a later change does not repaint a message
 			// already shown.
 			.then(() => showCopied(s.id, valueColor(s)))
-			.catch((error) => showToast(`The color was not copied: ${error}`, 4000));
+			.catch((error) => showToast(`已复制: ${error}`, 4000));
 	};
 	return (
 		<View
@@ -941,7 +934,7 @@ function SettingsTab() {
 				.then((taken) => {
 					if (!taken) return;
 					save({ windowShortcut: "" });
-					showToast("Window shortcut turned off");
+					showToast("快捷键取消录制");
 				})
 				.catch(() => {});
 		});
@@ -973,8 +966,8 @@ function SettingsTab() {
 			) : null}
 			<Row
 				testID="row-picker-shortcut"
-				title="Start Picking"
-				detail="Press this anywhere to pick a color"
+				title="屏幕取色"
+				detail="绑定全局取色快捷键"
 			>
 				<View
 					ref={(node) => shortcutField.set(node)}
@@ -1016,17 +1009,13 @@ function SettingsTab() {
 						registerShortcut(keystroke)
 							.then((taken) => {
 								if (!taken) {
-									showToast(
-										`${keystroke.toUpperCase()} is held by another app: the shortcut was not changed`,
-									);
+									showToast(`${keystroke.toUpperCase()} 已被占用`);
 									return;
 								}
 								save({ pickerShortcut: keystroke });
 							})
 							.catch(() => {
-								showToast(
-									`${keystroke.toUpperCase()} is held by another app: the shortcut was not changed`,
-								);
+								showToast(`${keystroke.toUpperCase()} 已被占用`);
 							});
 					}}
 					style={{
@@ -1046,15 +1035,15 @@ function SettingsTab() {
 						{recording()
 							? recorded()
 								? `${recorded().split("+").join("+").toUpperCase()}+…`
-								: "Press keys…"
+								: "录制按键..."
 							: settings().pickerShortcut.toUpperCase()}
 					</Text>
 				</View>
 			</Row>
 			<Row
 				testID="row-window-shortcut"
-				title="Open CoolPick"
-				detail="Open this window from the picker"
+				title="打开 CoolPick"
+				detail="打开主窗口"
 			>
 				<View
 					testID="window-shortcut"
@@ -1092,17 +1081,13 @@ function SettingsTab() {
 						registerWindowShortcut(keystroke)
 							.then((taken) => {
 								if (!taken) {
-									showToast(
-										`${keystroke.toUpperCase()} is held by another app: the shortcut was not changed`,
-									);
+									showToast(`${keystroke.toUpperCase()} 已被占用`);
 									return;
 								}
 								save({ windowShortcut: keystroke });
 							})
 							.catch(() => {
-								showToast(
-									`${keystroke.toUpperCase()} is held by another app: the shortcut was not changed`,
-								);
+								showToast(`${keystroke.toUpperCase()} 已被占用`);
 							});
 					}}
 					style={{
@@ -1122,22 +1107,18 @@ function SettingsTab() {
 						{recordingWindow()
 							? recordedWindow()
 								? `${recordedWindow().split("+").join("+").toUpperCase()}+…`
-								: "Press keys…"
+								: "录制按键…"
 							: settings().windowShortcut
 								? settings().windowShortcut.toUpperCase()
-								: "Off"}
+								: "无"}
 					</Text>
 				</View>
 			</Row>
-			<Row
-				testID="row-interface-font"
-				title="Interface font"
-				detail="The font every text uses"
-			>
+			<Row testID="row-interface-font" title="界面字体" detail="文本显示的字体">
 				<Select
 					testID="interface-font"
 					items={[
-						{ value: "", title: "System default" },
+						{ value: "", title: "系统默认" },
 						...fontFamilies().map((f) => ({ value: f, title: f })),
 					]}
 					value={settings().fontFamily ?? ""}
@@ -1184,7 +1165,7 @@ function SettingsTab() {
 									textAlign: "center",
 								}}
 							>
-								{settings().fontFamily ?? "System default"}
+								{settings().fontFamily ?? "系统默认"}
 							</Text>
 							<Canvas
 								style={{ width: 10, height: 6, marginTop: 2 }}
@@ -1207,23 +1188,19 @@ function SettingsTab() {
 			</Row>
 			<Toggle
 				testID="toggle-tray"
-				title="Close to tray"
-				detail="Keeps CoolPick running in the tray"
+				title="关闭到托盘"
+				detail="保持后台静默运行"
 				checked={settings().tray}
 				onChange={(checked) => save({ tray: checked })}
 			/>
 			<Toggle
 				testID="toggle-launch"
-				title="Start with computer"
-				detail="Launch automatically on startup"
+				title="开机启动"
+				detail="开机后立即运行"
 				checked={launchAtLogin() ?? settings().launchAtLogin}
 				onChange={(checked) => setOpenAtLogin(checked)}
 			/>
-			<Row
-				testID="row-check-updates"
-				title="Check for Updates"
-				detail={updateDetail()}
-			>
+			<Row testID="row-check-updates" title="检查更新" detail={updateDetail()}>
 				<View
 					testID="check-updates"
 					focusable
@@ -1246,7 +1223,7 @@ function SettingsTab() {
 							textAlign: "center",
 						}}
 					>
-						Check…
+						立即检查
 					</Text>
 				</View>
 			</Row>
@@ -1268,7 +1245,7 @@ function SettingsTab() {
  * was packaged (a development run has none). */
 function updateDetail() {
 	const version = shellInfo().version;
-	return version ? `Version ${version}` : "Look for a newer version";
+	return version ? `Version ${version}` : "查找最新版本";
 }
 
 /** A settings line: what it is, and the control. */
@@ -1286,14 +1263,14 @@ function Row(props: {
 			style={{
 				flexDirection: "row",
 				alignItems: "center",
-				gap: 16,
+				gap: 14,
 				padding: 14,
 				borderRadius: 12,
 				backgroundColor: "#ffffff",
 			}}
 		>
 			<View style={{ flex: 1 }}>
-				<Text style={{ fontSize: 14, color: "#292524" }}>{props.title}</Text>
+				<Text style={{ fontSize: 15, color: "#292524" }}>{props.title}</Text>
 				<Text style={{ fontSize: 12, color: "#78716c" }}>{props.detail}</Text>
 			</View>
 			{props.children}

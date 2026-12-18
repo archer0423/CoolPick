@@ -1,11 +1,11 @@
-{
+﻿{
 	"name": "CoolPick",
 	"id": "coolpick.archer0423.io.github",
 	"version": "1.0.0",
-	"build": 1,
+	"build": 2,
 	"icon": "assets/icon.png",
 	"updater": {
-		"github": "archer0423/coolpick",
+		"github": "archer0423/CoolPick",
 		"publicKey": "oAsEShFBpbd2CvmICPYhcsc5Dva8PUMnknfNME0wX24="
 	},
 	"capabilities": {
