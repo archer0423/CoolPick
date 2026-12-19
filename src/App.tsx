@@ -760,14 +760,13 @@ function SwatchCard(props: { swatch: Swatch }) {
 						testID="copied"
 						style={{
 							position: "absolute",
-							top: 8,
-							left: 10,
-							fontSize: 15,
-							fontWeight: "600",
+							bottom: 10,
+							right: 10,
+							fontSize: 14,
 							color: copied()?.color ?? "#292524",
 						}}
 					>
-						Copied
+						已复制
 					</Text>
 				) : null}
 				{/* Over the color, at its top right, only under the pointer. */}

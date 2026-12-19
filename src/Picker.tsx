@@ -1,11 +1,11 @@
 // The full-screen picker: the screen's pixels under the pointer, magnified in
-// a grid, with the color's values and what is done with them.
+// a grid, with the color's hex value and where the pointer is.
 //
 // The screen is captured before the overlay shows, and the overlay samples
 // only that picture. The pointer's place is its position in the overlay,
 // moved to screen coordinates by the overlay's content origin.
 
-import { Canvas, Clipboard, effect, keymap, signal, View } from "nsh";
+import { Canvas, Clipboard, effect, keymap, signal, View, type ViewStyle } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { Screen, Swatches } from "coolpick-native";
 import { groupFilter, UNNAMED } from "./library-state";
@@ -15,8 +15,9 @@ import {
 	MAGNIFIER,
 	savePick,
 } from "./picker-state";
-import { hsl, rgb } from "./theme";
 import { Text } from "./app-text";
+import { readableOn } from "./theme";
+import { placePanel } from "./panel-placement";
 
 /** What the pointer is over, in screen coordinates. */
 const point = signal({ x: 0, y: 0 });
@@ -24,8 +25,6 @@ const point = signal({ x: 0, y: 0 });
 const color = signal("#000000");
 /** The magnifier's cells, row by row. */
 const cells = signal<string[]>([]);
-/** The last thing done, for the confirmation line. */
-const done = signal<string | null>(null);
 /** Whether the mouse button is down over the overlay: the release of such a
  * drag picks the color, as a click does. */
 const dragging = signal(false);
@@ -35,6 +34,23 @@ const picked = signal(false);
 
 /** Where the overlay's content starts on the screen. */
 const origin = signal({ x: 0, y: 0 });
+
+/** Where the pointer is inside the overlay, which the panel follows: `null`
+ * until the mouse first moves there. */
+const pointer = signal<{ x: number; y: number } | null>(null);
+
+/** The overlay's own size, which the panel is placed in. */
+const overlaySize = signal({ width: 0, height: 0 });
+
+/** The panel's measured size: it flips sides before it passes an edge. */
+const panelSize = signal({ width: 0, height: 0 });
+
+/** One magnifier cell's side, in points. */
+const CELL = 14;
+
+/** The magnifier's side: its cells across, and the card's width, so the
+ * magnifier fills it edge to edge. */
+const SIDE = MAGNIFIER * CELL;
 
 /** Reads the overlay's content origin from its window, once it is placed. */
 function readOrigin(win: ReturnType<typeof currentWindow>) {
@@ -46,6 +62,7 @@ function readOrigin(win: ReturnType<typeof currentWindow>) {
 
 /** Refreshes everything the pointer's new place changes. */
 function follow(position: { x: number; y: number }) {
+	pointer.set({ x: Math.round(position.x), y: Math.round(position.y) });
 	const x = Math.round(position.x + origin().x);
 	const y = Math.round(position.y + origin().y);
 	point.set({ x, y });
@@ -69,17 +86,28 @@ function pick() {
 		}
 		libraryChanged();
 	}
-	done.set("Saved");
 	setTimeout(() => closePicker(), 150);
 }
 
 /** Copies the color under the pointer, staying open. */
 function copy() {
-	const hex = color();
-	Clipboard.writeText(hex).then(() => {
-		done.set(`Copied ${hex}`);
-		setTimeout(() => done.set(null), 900);
-	});
+	Clipboard.writeText(color()).catch((error) =>
+		console.warn(`the color was not copied: ${error}`),
+	);
+
+	const { x, y } = point();
+	const id = savePick(color(), x, y);
+	// A pick made while a group is shown joins it: that is what the user is
+	// looking at.
+	const group = groupFilter();
+	if (id !== null && group !== null && group !== UNNAMED) {
+		try {
+			Swatches.setSwatchGroup(id, group);
+		} catch (error) {
+			console.warn(`the pick did not join the group: ${error}`);
+		}
+		libraryChanged();
+	}
 }
 
 export function Picker() {
@@ -111,6 +139,13 @@ export function Picker() {
 			focusable
 			ref={(node) => node?.focus()}
 			style={{ flex: 1 }}
+			// Its size places the panel: the overlay fills the screen.
+			onLayout={(e) => {
+				const { width, height } = e.bounds.size;
+				if (overlaySize().width !== width || overlaySize().height !== height) {
+					overlaySize.set({ width, height });
+				}
+			}}
 			// Takes the keys, so Escape and Return reach the app, not the system.
 			captureKeys={["escape", "return", "c"]}
 			onKeyDown={(e) => {
@@ -156,15 +191,7 @@ export function Picker() {
 			}}
 		>
 			<View style={{ flex: 1, backgroundColor: "rgba(0, 0, 0, 0.18)" }} />
-			<Panel
-				cells={cells()}
-				hex={color()}
-				at={point()}
-				done={done()}
-				onCopy={copy}
-				onPick={pick}
-				onCancel={() => closePicker()}
-			/>
+			<Panel cells={cells()} hex={color()} at={point()} />
 		</View>
 	);
 }
@@ -173,30 +200,44 @@ interface PanelProps {
 	cells: string[];
 	hex: string;
 	at: { x: number; y: number };
-	done: string | null;
-	onCopy: () => void;
-	onPick: () => void;
-	onCancel: () => void;
 }
 
-/** The floating card beside the pointer: magnifier, values and keys. */
+/** The floating card's style: at the pointer's bottom right once it is seen,
+ * inside the overlay, and at the window's corner before. Read as a signal read
+ * in the style's binding, so the card moves as the pointer does. */
+function panelStyle(): ViewStyle {
+	const at = pointer();
+	const place = at ? placePanel(at, overlaySize(), panelSize()) : null;
+	return {
+		position: "absolute",
+		...(place ? { left: place.x, top: place.y } : { right: 24, bottom: 24 }),
+		width: SIDE,
+		borderRadius: 12,
+		// The color strip's corners follow the card's.
+		overflow: "hidden",
+		backgroundColor: "rgba(17, 24, 39, 0.92)",
+		boxShadow: "0 12px 32px rgba(0, 0, 0, 0.45)",
+		// The card follows the pointer: a press under it still picks.
+		pointerEvents: "none",
+	};
+}
+
+/** The floating card beside the pointer: the magnifier, the color's hex value
+ * and where the pointer is. */
 function Panel(props: PanelProps) {
-	const cell = 14;
+	const cell = CELL;
 	const size = MAGNIFIER;
-	const side = size * cell;
+	const side = SIDE;
 	const center = Math.floor(size / 2);
 	return (
 		<View
-			style={{
-				position: "absolute",
-				right: 24,
-				bottom: 24,
-				width: 300,
-				padding: 14,
-				gap: 10,
-				borderRadius: 14,
-				backgroundColor: "rgba(17, 24, 39, 0.92)",
-				boxShadow: "0 12px 32px rgba(0, 0, 0, 0.45)",
+			testID="picker-panel"
+			style={panelStyle()}
+			onLayout={(e) => {
+				const { width, height } = e.bounds.size;
+				if (panelSize().width !== width || panelSize().height !== height) {
+					panelSize.set({ width, height });
+				}
 			}}
 		>
 			<View style={{ alignItems: "center" }}>
@@ -221,78 +262,48 @@ function Panel(props: PanelProps) {
 							cx.lineTo(side, i * cell);
 							cx.stroke();
 						}
-						cx.strokeStyle = "#ffffff";
-						cx.lineWidth = 2;
-						cx.strokeRect(
-							center * cell + 1,
-							center * cell + 1,
-							cell - 2,
-							cell - 2,
-						);
-						cx.strokeStyle = "#000000";
+						// The pointed pixel's frame, one crisp hairline: black on
+						// light colors, white on dark ones, half a point in so
+						// it does not straddle two pixels.
+						cx.strokeStyle = readableOn(props.hex);
 						cx.lineWidth = 1;
-						cx.strokeRect(center * cell, center * cell, cell, cell);
+						cx.strokeRect(
+							center * cell + 0.5,
+							center * cell + 0.5,
+							cell - 1,
+							cell - 1,
+						);
 					}}
 				/>
 			</View>
-			<View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-				<View
-					style={{
-						width: 34,
-						height: 34,
-						borderRadius: 8,
-						backgroundColor: rgb(props.hex),
-					}}
-				/>
-				<View style={{ flex: 1 }}>
-					<Text
-						style={{ color: "#ffffff", fontSize: 18, fontFamily: "monospace" }}
-					>
-						{props.hex}
-					</Text>
-					<Text style={{ color: "rgba(255, 255, 255, 0.6)", fontSize: 12 }}>
-						{`${rgb(props.hex)} · ${hsl(props.hex)}`}
-					</Text>
-				</View>
-				<Text style={{ color: "rgba(255, 255, 255, 0.5)", fontSize: 12 }}>
-					{`${props.at.x}, ${props.at.y}`}
-				</Text>
-			</View>
-			<View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-				<Hint testID="picker-pick" label="Click" what="pick" />
-				<Hint testID="picker-copy" label="C" what="copy" />
-				<Hint testID="picker-cancel" label="Esc" what="cancel" />
-				<View style={{ flex: 1 }} />
-				<Text testID="picker-done" style={{ color: "#86efac", fontSize: 12 }}>
-					{props.done ?? ""}
-				</Text>
-			</View>
-		</View>
-	);
-}
-
-/** One key and what it does. */
-function Hint(props: { label: string; what: string; testID?: string }) {
-	return (
-		<View
-			testID={props.testID}
-			style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
-		>
+			{/* Where the pointer is, on a light strip as the reference has it. */}
 			<View
+				testID="picker-position"
+				style={{ alignItems: "center", paddingVertical: 5, backgroundColor: "#ffffff" }}
+			>
+				<Text style={{ color: "#111827", fontSize: 13, fontFamily: "monospace" }}>
+					{`X: ${props.at.x} Y: ${props.at.y}`}
+				</Text>
+			</View>
+			{/* The color itself, its hex value written on it. */}
+			<View
+				testID="picker-hex"
 				style={{
-					paddingHorizontal: 5,
-					paddingVertical: 2,
-					borderRadius: 4,
-					backgroundColor: "rgba(255, 255, 255, 0.12)",
+					alignItems: "center",
+					paddingVertical: 7,
+					backgroundColor: props.hex,
 				}}
 			>
-				<Text style={{ color: "rgba(255, 255, 255, 0.85)", fontSize: 12 }}>
-					{props.label}
+				<Text
+					style={{
+						color: readableOn(props.hex),
+						fontSize: 16,
+						fontFamily: "monospace",
+					}}
+				>
+					{props.hex}
 				</Text>
 			</View>
-			<Text style={{ color: "rgba(255, 255, 255, 0.55)", fontSize: 12 }}>
-				{props.what}
-			</Text>
 		</View>
 	);
 }

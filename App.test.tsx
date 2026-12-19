@@ -7,6 +7,7 @@
 import { expect, open, test } from "nsh/test";
 import { Application } from "nsh/desktop";
 import { Fonts } from "coolpick-native";
+import { placePanel } from "./src/panel-placement";
 
 /** The app on a desktop, where windows, menus and the mouse are. */
 const desktop = () => open("./App.tsx", { platform: "windows" });
@@ -174,24 +175,23 @@ test("a single press copies and a double press renames", async () => {
 test("the picker opens from its action", async () => {
 	const app = await desktop();
 	await app.press("id:pick");
-	expect(app.shows("id:picker-pick")).toBe(true);
-	expect(app.shows("id:picker-cancel")).toBe(true);
+	expect(app.shows("id:picker-panel")).toBe(true);
 	// The overlay is closed again: it covers the whole screen, and a test
 	// that leaves it open hides the window the next test works on.
 	await app.rightClick("id:picker");
 	await app.wait(200);
-	expect(app.shows("id:picker-cancel")).toBe(false);
+	expect(app.shows("id:picker-panel")).toBe(false);
 });
 
 test("Escape gives the pick up without saving it", async () => {
 	const app = await desktop();
 	const before = app.count("id:swatch");
 	await app.press("id:pick");
-	expect(app.shows("id:picker-cancel")).toBe(true);
+	expect(app.shows("id:picker-panel")).toBe(true);
 	await app.keyboard.press("escape");
 	await app.wait(300);
 	// The overlay is gone, and nothing was picked.
-	expect(app.shows("id:picker-cancel")).toBe(false);
+	expect(app.shows("id:picker-panel")).toBe(false);
 	expect(app.count("id:swatch")).toBe(before);
 });
 
@@ -199,12 +199,53 @@ test("the right button gives the pick up without saving it", async () => {
 	const app = await desktop();
 	const before = app.count("id:swatch");
 	await app.press("id:pick");
-	expect(app.shows("id:picker-cancel")).toBe(true);
+	expect(app.shows("id:picker-panel")).toBe(true);
 	await app.rightClick("id:picker");
 	await app.wait(300);
 	// The overlay is gone, and nothing was picked.
-	expect(app.shows("id:picker-cancel")).toBe(false);
+	expect(app.shows("id:picker-panel")).toBe(false);
 	expect(app.count("id:swatch")).toBe(before);
+});
+
+test("the panel keeps at the pointer's bottom right, inside the overlay", () => {
+	const area = { width: 1280, height: 800 };
+	const size = { width: 300, height: 240 };
+	// Room right and below: 24 points to the pointer's right and below it.
+	expect(placePanel({ x: 200, y: 400 }, area, size)).toEqual({ x: 224, y: 424 });
+	// Near the right edge it flips to the pointer's left, staying below.
+	expect(placePanel({ x: 1200, y: 400 }, area, size)).toEqual({ x: 876, y: 424 });
+	// Near the bottom it flips above, staying right.
+	expect(placePanel({ x: 200, y: 700 }, area, size)).toEqual({ x: 224, y: 436 });
+	// Near both it goes to the pointer's top left.
+	expect(placePanel({ x: 1250, y: 780 }, area, size)).toEqual({ x: 926, y: 516 });
+	// No room on either side: it keeps to the edge rather than off screen.
+	expect(placePanel({ x: 150, y: 100 }, { width: 320, height: 300 }, size)).toEqual({
+		x: 12,
+		y: 48,
+	});
+});
+
+test("the panel shows the hex value and the pointer's place, at its bottom right", async () => {
+	const app = await desktop();
+	await app.press("id:pick");
+	await app.hover("id:picker");
+	await app.wait(100);
+	const overlay = app.layout("id:picker");
+	const panel = app.layout("id:picker-panel");
+	expect(overlay).not.toBeNull();
+	expect(panel).not.toBeNull();
+	if (!overlay || !panel) return;
+	// The mouse is over the overlay's middle: the card is 24 points to its
+	// right and 24 below.
+	expect(panel.x).toBe(overlay.x + overlay.width / 2 + 24);
+	expect(panel.y).toBe(overlay.y + overlay.height / 2 + 24);
+	// The color's hex value and where the pointer is, and no key hints.
+	const name = app.accessibility("id:picker-panel")?.name ?? "";
+	expect(name).toMatch(/#[0-9a-f]{6}/i);
+	expect(name).toMatch(/X: \d+ Y: \d+/);
+	expect(name).not.toMatch(/Click|copy|cancel/);
+	await app.keyboard.press("escape");
+	await app.wait(200);
 });
 
 test("a swatch is added by hand, its color required", async () => {
@@ -285,7 +326,7 @@ test("the interface font reaches every text at once", async () => {
 
 	// The system default takes the texts back to the system's font.
 	await app.press("id:interface-font");
-	await app.press("text:System default");
+	await app.press("text:系统默认");
 	await app.wait(200);
 	expect(app.spanStyle(heading).fontFamily).not.toBe(family);
 });
