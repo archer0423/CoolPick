@@ -67,8 +67,10 @@ Write-Step "packing the app for Windows"
 & nsh package --target windows --out dist
 if ($LASTEXITCODE -ne 0) { throw "nsh package failed." }
 
-$archives = Get-ChildItem dist -Filter "*-windows-*.zip"
-if (-not $archives) { throw "No Windows package in dist." }
+# This release's archive only: dist keeps the earlier ones, and the manifest
+# takes one file per platform, named for the version it publishes.
+$archives = Get-ChildItem dist -Filter "*-$Version-windows-*.zip"
+if (-not $archives) { throw "No Windows package for $Version in dist." }
 
 # --- The manifest ----------------------------------------------------------
 $key = Join-Path $root "keys\update.secret"

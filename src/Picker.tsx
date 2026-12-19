@@ -89,7 +89,9 @@ function pick() {
 	setTimeout(() => closePicker(), 150);
 }
 
-/** Copies the color under the pointer, staying open. */
+/** Keeps the color under the pointer in the library and copies it to the
+ * clipboard, without closing: the overlay stays open for more picks, where
+ * `pick()` is the one-shot pick that closes it. */
 function copy() {
 	Clipboard.writeText(color()).catch((error) =>
 		console.warn(`the color was not copied: ${error}`),
