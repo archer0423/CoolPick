@@ -7,9 +7,25 @@ The first release of CoolPick, a screen color picker built with
 
 - Pick a color from anywhere on the screen with a global shortcut (`alt+c` by
   default): a full-screen overlay follows the pointer with a magnified grid
-  and the color's values. Click to pick, `Ctrl+C` copies, `Esc` or the right
+  and the color's values. Click to pick, `C` copies, `Esc` or the right
   button gives the pick up.
 - A swatch history in SQLite, with names and groups.
 - A tray icon, launch at login, and a shortcut that brings the window back.
 - HEX, RGB, HSL, HSV and CMYK display formats, an interface font from the
   system, and updates from inside the app.
+
+# CoolPick 1.1.0
+
+## 新增与改进
+
+- **界面中文化**：主窗口、取色覆盖层与设置的文案改为中文。
+- **取色面板重做**：面板跟随鼠标指针，默认在指针右下方，靠近屏幕边缘时
+  自动向左或向上换边。内容精简为放大镜、指针坐标与 HEX 色值：坐标是一条
+  白底横条，色值一条以取到的颜色为底，文字按压到的颜色取黑或白。
+- **放大镜更干净**：中心像素的描边改为单层 1px，并按底色明暗取黑或白，
+  任何颜色上都看得清。
+- **设置页微调**：样式调整；「已复制」提示移到色卡右下角。
+
+## 修复
+
+- 更新源指向的 GitHub 仓库名修正为 `archer0423/CoolPick`。
