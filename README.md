@@ -1,117 +1,104 @@
 # CoolPick
 
-A screen color picker for Windows, macOS and Linux, built with
-[Native Shell](https://nsh.dev) (NSH) and Rust: the UI is TSX, the screen
-capture and the swatch library are Rust.
+一款 Linux / macOS / Windows 屏幕取色器，使用
+[Native Shell](https://nsh.dev)（NSH）与 Rust 构建：界面是 TSX，屏幕截图与
+色板库是 Rust。
 
-## What it does
+## 功能
 
-- **Pick a color from anywhere on the screen.** A global shortcut
-  (`alt+c` by default) opens a full-screen overlay: a magnified grid follows
-  the pointer, with the color's `#RRGGBB`, `rgb()` and `hsl()` values. Click
-  to pick, `Ctrl+C` copies, `Esc` cancels.
-- **A swatch history, kept in SQLite.** Every pick is recorded and kept.
-  Each swatch can be given a name (its alias) and moved into a group.
-- **Groups, without a limit.** Named groups collect swatches; deleting a
-  group keeps its swatches, ungrouped. The history is searched by color or
-  name and filtered by group.
-- **Tray icon and launch at login**, each switched on or off in Settings.
-  Launch at login is the system's own setting (a `Run` entry on Windows, a
-  login item on macOS, an autostart entry on Linux): it works in the
-  packaged app, which a development build cannot register.
-- **A shortcut that shows the app's window** (off by default), recorded in
-  Settings like the picker's: it brings the main window back, opening it
-  again if it was closed.
-- **The display format on a tab row.** Under the search box, one tab per
-  format (HEX, RGB, HSL, HSV, CMYK): pressing one switches every swatch's
-  value at once, and keeps the choice. What a copy writes follows the tab.
-- **The same group list everywhere.** The add dialog's "Groups" is the same
-  chips as a card's foot — a chip joins or leaves the group, the `+` makes a
-  new one — so a color is added to its groups the same way a picked one is.
-- **An interface font from the system.** Settings' "Interface font" lists
-  the families installed on the system (DirectWrite on Windows, Fontconfig
-  on Linux, CoreText on macOS) and switches every text of the app to the
-  chosen one, at once, without leaving the screen; "System default" gives
-  the platform's own back.
+- **在屏幕任意位置取色。** 全局快捷键（默认 `alt+c`）打开全屏覆盖层：放大镜
+  网格跟随鼠标指针，指针旁的面板显示颜色的 `#RRGGBB` 与指针坐标。面板默认在
+  指针右下方，靠近屏幕边缘时自动换到另一侧。点击取色，`C` 复制，`Esc` 或右键
+  取消。
+- **保存在 SQLite 里的色板历史。** 每次取色都会被记录并保留，每个色板可以命名
+  （别名）并归入分组。
+- **不限数量的分组。** 命名分组收藏色板；删除分组时色板保留，只是不再分组。
+  历史可按颜色或名称搜索，并按分组筛选。
+- **托盘图标与开机启动**，各自在设置里开关。开机启动用的是系统的设置
+  （Windows 的 `Run` 项、macOS 的登录项、Linux 的自启动项）：只有打包后的应用
+  才能注册，开发版不行。
+- **唤出主窗口的快捷键**（默认关闭），在设置里像取色快捷键一样录制：它把主窗口
+  带回来，窗口关掉了就重新打开。
+- **标签栏切换显示格式。** 搜索框下方一个格式一个标签（HEX、RGB、HSL、HSV、
+  CMYK）：按下即同时切换所有色板的显示值，并记住选择。复制的内容跟随当前标签。
+- **各处一致的分组芯片。** 添加对话框的「分组」与色板卡片底部是同一组芯片
+  ——芯片加入或退出分组，`+` 新建分组——所以手动添加颜色与取色后归组的方式
+  完全相同。
+- **可选的界面字体。** 设置的「界面字体」列出系统已安装的字族（Windows 用
+  DirectWrite，Linux 用 Fontconfig，macOS 用 CoreText），选中后整个应用的文字
+  立即切换，无需离开当前页面；「系统默认」恢复平台自带的字体。
 
-## Where things live
+## 目录结构
 
 ```text
-App.tsx                 the entry: windows, tray, global shortcut, quit mode
-src/App.tsx             the main window: swatches, groups, settings
-src/Picker.tsx          the full-screen picker: magnifier, values, keys
-src/picker-state.ts     what the main window and the picker share
-src/app-text.tsx        the app's Text, with the interface font applied
-src/theme.ts            the look, and the color conversions
+App.tsx                 入口：窗口、托盘、全局快捷键、退出模式
+src/App.tsx             主窗口：色板、分组、设置
+src/Picker.tsx          全屏取色器：放大镜、HEX、指针坐标
+src/picker-state.ts     主窗口与取色器共享的状态
+src/panel-placement.ts  取色面板在指针旁的摆放（含边缘换边）
+src/app-text.tsx        应用的 Text，套用界面字体
+src/theme.ts            外观与颜色换算
 ext/coolpick-native/
-├── Cargo.toml          nsh-core, rusqlite (bundled), windows / xcap
+├── Cargo.toml          nsh-core、rusqlite（bundled）、windows / xcap
 └── src/
-    ├── lib.rs          what TSX imports: Screen, Swatches and Fonts
-    ├── capture.rs      the screen's pixels, per platform
-    ├── fonts.rs        the system's font families, per platform
-    └── library.rs      history, groups and settings in SQLite
+    ├── lib.rs          TSX 导入的东西：Screen、Swatches 和 Fonts
+    ├── capture.rs      屏幕像素，按平台
+    ├── fonts.rs        系统字族，按平台
+    └── library.rs      SQLite 里的历史、分组与设置
 ```
 
-`GroupChips` in `src/App.tsx` is one component for the group lists: the
-card's foot and the add dialog's "Groups" pass their own checked test,
-join/leave and testIDs.
+`src/App.tsx` 里的 `GroupChips` 是一个组件管所有分组列表：卡片底部和添加对话框
+的「分组」各自传入自己的选中判断、加入/退出与 testID。
 
-The data is `coolpick.db` in the platform's per-user data directory
-(`%APPDATA%\CoolPick` on Windows, `~/Library/Application Support/CoolPick` on
-macOS, `$XDG_DATA_HOME/CoolPick` on Linux).
+数据是 `coolpick.db`，放在系统的用户数据目录里，目录名取自 `nsh.json` 的应用
+id（`coolpick.archer0423.io.github`）：Windows 上是
+`%APPDATA%\coolpick.archer0423.io.github\coolpick.db`，macOS 与 Linux 上在各自
+的 Application Support / `$XDG_DATA_HOME` 下同样的 id 目录里。
 
-## Building
+## 构建
 
-Needs Rust with the MSVC toolchain, Visual Studio Build Tools (C++ workload),
-and the `nsh` CLI (`irm https://nsh.dev/install.ps1 | iex` on Windows).
+需要带 MSVC 工具链的 Rust、Visual Studio Build Tools（C++ 工作负载）以及
+`nsh` 命令行（Windows 上 `irm https://nsh.dev/install.ps1 | iex`）。
 
 ```powershell
-nsh run          # build and open the app
-nsh check        # type-check the TSX against the Rust crate's declarations
-nsh test         # the headless UI tests of App.test.tsx
-nsh package      # an installable app
+nsh run          # 构建并打开应用
+nsh check        # 用 Rust crate 的声明对 TSX 做类型检查
+nsh test         # 跑 App.test.tsx 的无头界面测试
+nsh package      # 打一个可安装的应用
 ```
 
-The Rust tests run in the crate:
+Rust 测试在 crate 里跑：
 
 ```powershell
 cd ext/coolpick-native; cargo test
 ```
 
-## Updates
+## 更新
 
-The app updates itself, from the GitHub Releases of the repository in
-`nsh.json`'s `"updater"`. It looks for a newer version when it starts,
-quietly: nothing shows when it is up to date, when the check fails, or when
-the user skipped that version — and once the user chose "install updates
-automatically" in the prompt, the update downloads and installs as the app
-quits, without a word. Settings' "Check for Updates" and the tray's
-"Check for Updates…" ask the same question out loud.
+应用会自我更新，来源是 `nsh.json` 的 `"updater"` 所指仓库的 GitHub Releases。
+启动时它会安静地检查新版本：已是最新、检查失败、或用户跳过了该版本时都不显示
+任何东西；用户在提示里选过「自动安装更新」后，更新会在应用退出时下载并安装，
+不再打扰。设置里的「检查更新」和托盘的「检查更新…」则是主动询问同一个问题，
+并把结果说出来。
 
-The prompt is NSH's own window. It renders the release notes with `TextView`,
-so the app has to use that component — it does, in Settings, where the notes
-of the newer version are shown.
+更新提示是 NSH 自带的窗口。它用 `TextView` 渲染更新说明，所以应用必须用到这个
+组件——设置页正是这样做的，在那里展示新版本的更新说明。
 
-Publishing a release is one command:
+发布只需要一条命令：
 
 ```powershell
 .\scripts\release.ps1 -Version 1.1.0
 ```
 
-It takes the repository from the git remote, writes the version and the
-source into `nsh.json`, packs the app for Windows, writes the signed update
-manifest (`latest.json` and `latest.json.sig`) with `nsh update-manifest`,
-and uploads the archive and the manifest as a GitHub Release with `gh`. The
-manifest is signed with `keys/update.secret` (kept out of the repository);
-its public half is in `nsh.json`, so the app trusts no other manifest.
+它从 git remote 取出仓库地址，把版本号与源码写进 `nsh.json`，为 Windows 打包，
+用 `nsh update-manifest` 生成并签名更新清单（`latest.json` 与
+`latest.json.sig`），再用 `gh` 把压缩包与清单作为 GitHub Release 上传。清单由
+`keys/update.secret` 签名（不入库），公钥在 `nsh.json` 里，所以应用不会信任
+其他任何清单。
 
-`nsh.json`'s app id is still a placeholder (`com.example.coolpick`): give
-the app an id under a domain you own before releasing it, as apps with one
-id share their data.
+## 已知限制
 
-## Known limits
-
-- The picker's overlay is drawn over the screen; the pixels are captured
-  before it opens, so the overlay is never sampled.
-- On macOS the first run asks for Screen Recording permission, and on Linux
-  Wayland capture goes through the desktop's portal.
+- 取色覆盖层画在屏幕之上；像素在它打开之前就已捕获，因此覆盖层永远不会被采样
+  到。
+- macOS 上首次运行会请求「屏幕录制」权限，Linux 的 Wayland 下截图走桌面的
+  portal。
