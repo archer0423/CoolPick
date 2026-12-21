@@ -49,6 +49,9 @@ pub struct Settings {
     /// languages (Chinese where they lead, English in every other case),
     /// `zh` and `en` choose one outright.
     pub language: String,
+    /// The appearance of the app's colors: `system` follows the system's
+    /// light or dark look, `light` and `dark` choose one outright.
+    pub theme: String,
 }
 
 impl Default for Settings {
@@ -61,6 +64,7 @@ impl Default for Settings {
             color_format: "hex".into(),
             font_family: None,
             language: "auto".into(),
+            theme: "system".into(),
         }
     }
 }
@@ -364,12 +368,15 @@ impl Library {
             language: get("language")?
                 .filter(|v| matches!(v.as_str(), "auto" | "zh" | "en"))
                 .unwrap_or(defaults.language),
+            theme: get("theme")?
+                .filter(|v| matches!(v.as_str(), "system" | "light" | "dark"))
+                .unwrap_or(defaults.theme),
         })
     }
 
     pub fn save_settings(&self, settings: &Settings) -> Result<(), String> {
         let conn = self.conn()?;
-        let pairs: [(&str, String); 7] = [
+        let pairs: [(&str, String); 8] = [
             ("picker_shortcut", settings.picker_shortcut.clone()),
             ("window_shortcut", settings.window_shortcut.clone()),
             ("tray", settings.tray.to_string()),
@@ -380,6 +387,7 @@ impl Library {
                 settings.font_family.clone().unwrap_or_default(),
             ),
             ("language", settings.language.clone()),
+            ("theme", settings.theme.clone()),
         ];
         for (key, value) in pairs {
             conn.execute(

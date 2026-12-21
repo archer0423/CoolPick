@@ -10,12 +10,14 @@ import { Fonts } from "coolpick-native";
 import { placePanel } from "./src/panel-placement";
 
 /** The app on a desktop, where windows, menus and the mouse are. The system
- * language is set to Chinese so the tests speak to the same words the screens
- * show; the language feature's own test changes it from there. */
+ * language is set to Chinese and the appearance to light, so the tests speak
+ * to the same words and colors the screens show; the theme and language
+ * features' own tests change them from there. */
 const desktop = () =>
 	open("./App.tsx", {
 		platform: "windows",
 		localeSettings: { languages: ["zh-CN"] },
+		colorScheme: "light",
 	});
 
 /** A name no user would give, so a collision is a test of its own. */
@@ -416,4 +418,49 @@ test("auto follows a non-Chinese system as English", async () => {
 	await app.press("id:language-auto");
 	await app.wait(150);
 	expect(app.texts()).toContain("Swatches");
+});
+
+test("the theme row paints the screens dark and takes it back", async () => {
+	const app = await desktop();
+	await app.press("id:settings-tab");
+	expect(app.shows("id:row-theme")).toBe(true);
+	// The heading of the shared Text is read against the light palette first.
+	const heading = "id:swatches-heading >> text:色板";
+	const light = app.spanStyle(heading).color;
+	// Dark: the very same text takes the dark palette's calmer white.
+	await app.press("id:theme-dark");
+	await app.wait(200);
+	const dark = app.spanStyle(heading).color;
+	expect(dark).not.toBe(light);
+	// Light again.
+	await app.press("id:theme-light");
+	await app.wait(200);
+	expect(app.spanStyle(heading).color).toBe(light);
+	// And back to system, as the tests left it, so the shared library keeps
+	// the default.
+	await app.press("id:theme-system");
+	await app.wait(150);
+});
+
+test("system theme follows the appearance the machine wears", async () => {
+	// A dark system, and the setting left at system: the app is dark.
+	const app = await open("./App.tsx", {
+		platform: "windows",
+		localeSettings: { languages: ["zh-CN"] },
+		colorScheme: "dark",
+	});
+	const heading = "id:swatches-heading >> text:色板";
+	// The system is dark, so the app opens dark.
+	const asSystem = app.spanStyle(heading).color;
+	// Forcing light on a dark system changes the text at once: the override
+	// wins over the machine's look.
+	await app.press("id:settings-tab");
+	await app.press("id:theme-light");
+	await app.wait(200);
+	const forcedLight = app.spanStyle(heading).color;
+	expect(forcedLight).not.toBe(asSystem);
+	// Back to system returns to the machine's dark.
+	await app.press("id:theme-system");
+	await app.wait(200);
+	expect(app.spanStyle(heading).color).toBe(asSystem);
 });

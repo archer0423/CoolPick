@@ -16,7 +16,7 @@ import {
 	savePick,
 } from "./picker-state";
 import { Text } from "./app-text";
-import { readableOn } from "./theme";
+import { readableOn, tone } from "./theme";
 import { placePanel } from "./panel-placement";
 
 /** What the pointer is over, in screen coordinates. */
@@ -217,7 +217,7 @@ function panelStyle(): ViewStyle {
 		borderRadius: 12,
 		// The color strip's corners follow the card's.
 		overflow: "hidden",
-		backgroundColor: "rgba(17, 24, 39, 0.92)",
+		backgroundColor: tone().pickerCard,
 		boxShadow: "0 12px 32px rgba(0, 0, 0, 0.45)",
 		// The card follows the pointer: a press under it still picks.
 		pointerEvents: "none",
@@ -278,12 +278,23 @@ function Panel(props: PanelProps) {
 					}}
 				/>
 			</View>
-			{/* Where the pointer is, on a light strip as the reference has it. */}
+			{/* Where the pointer is, on a strip of the theme's own: light in
+			    the light look, near black in the dark one. */}
 			<View
 				testID="picker-position"
-				style={{ alignItems: "center", paddingVertical: 5, backgroundColor: "#ffffff" }}
+				style={{
+					alignItems: "center",
+					paddingVertical: 5,
+					backgroundColor: tone().pickerStrip,
+				}}
 			>
-				<Text style={{ color: "#111827", fontSize: 13, fontFamily: "monospace" }}>
+				<Text
+					style={{
+						color: tone().pickerStripInk,
+						fontSize: 13,
+						fontFamily: "monospace",
+					}}
+				>
 					{`X: ${props.at.x} Y: ${props.at.y}`}
 				</Text>
 			</View>

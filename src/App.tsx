@@ -4,6 +4,7 @@
 import {
 	Canvas,
 	Clipboard,
+	colorScheme,
 	effect,
 	Image,
 	keymap,
@@ -57,16 +58,16 @@ import {
 	PRIMARY_STYLE,
 	readableOn,
 	rgb,
+	tone,
 	when,
-	TABBED,
-	LIGHT,
-	DARK,
 } from "./theme";
 import type { ColorFormat } from "./theme";
 
 import pickerIcon from "../assets/picker.svg";
 import appIcon from "../assets/icon.svg";
+import appIconDark from "../assets/icon-dark.svg";
 import settingsIcon from "../assets/setting.svg";
+import settingsIconDark from "../assets/setting-dark.svg";
 
 /** The swatch the keyboard is on, `null` when none is. */
 const selected = signal<number | null>(null);
@@ -119,7 +120,7 @@ export function App() {
 	});
 
 	return (
-		<View style={{ flex: 1, flexDirection: "row", backgroundColor: "#f5f5f4" }}>
+		<View style={{ flex: 1, flexDirection: "row", backgroundColor: tone().app }}>
 			<Sidebar />
 			<View style={{ flex: 1 }}>
 				{tab() === "swatches" ? <SwatchTab /> : <SettingsTab />}
@@ -144,7 +145,7 @@ function Toast() {
 				paddingHorizontal: 14,
 				paddingVertical: 10,
 				borderRadius: 10,
-				backgroundColor: "#1c1917",
+				backgroundColor: tone().toastBg,
 				boxShadow: "0 10px 28px rgba(0, 0, 0, 0.25)",
 				// The message is read here, in the JSX: a reading in the
 				// component's body would be taken once, when the toast is
@@ -152,7 +153,7 @@ function Toast() {
 				display: toast() ? "flex" : "none",
 			}}
 		>
-			<Text style={{ fontSize: 12, color: "#fafaf9" }}>{toast() ?? ""}</Text>
+			<Text style={{ fontSize: 12, color: tone().toastInk }}>{toast() ?? ""}</Text>
 		</View>
 	);
 }
@@ -198,12 +199,12 @@ function Sidebar() {
 					gap: 8,
 					paddingHorizontal: 10,
 					borderRadius: 8,
-					backgroundColor: active ? "#e7e5e4" : "transparent",
+					backgroundColor: active ? tone().selected : "transparent",
 				}}
 			>
-				<Text style={{ flex: 1, fontSize: 14, color: "#292524" }}>{label}</Text>
+				<Text style={{ flex: 1, fontSize: 14, color: tone().body }}>{label}</Text>
 				{count === null ? null : (
-					<Text style={{ fontSize: 12, color: "#78716c" }}>{count}</Text>
+					<Text style={{ fontSize: 12, color: tone().muted }}>{count}</Text>
 				)}
 			</View>
 		);
@@ -221,8 +222,8 @@ function Sidebar() {
 				padding: 12,
 				gap: 4,
 				borderRightWidth: 1,
-				borderColor: "#e7e5e4",
-				backgroundColor: "#fafaf9",
+				borderColor: tone().border,
+				backgroundColor: tone().panel,
 			}}
 		>
 			<Text
@@ -230,7 +231,7 @@ function Sidebar() {
 				style={{
 					fontSize: 12,
 					fontWeight: "500",
-					color: "#78716c",
+					color: tone().muted,
 					paddingHorizontal: 10,
 					paddingTop: 4,
 				}}
@@ -256,7 +257,7 @@ function Sidebar() {
 						flex: 1,
 						fontSize: 12,
 						fontWeight: "500",
-						color: "#78716c",
+						color: tone().muted,
 						paddingHorizontal: 10,
 					}}
 				>
@@ -343,17 +344,18 @@ function Sidebar() {
 						gap: 6,
 						paddingHorizontal: 10,
 						borderRadius: 8,
-						backgroundColor: tab() === "settings" ? "#E7E5E4" : "transparent",
+						backgroundColor:
+							tab() === "settings" ? tone().selected : "transparent",
 					}}
 				>
 					<Image
-						src={settingsIcon}
+						src={colorScheme() === "dark" ? settingsIconDark : settingsIcon}
 						style={{
 							width: 20,
 							height: 20,
 						}}
 					/>
-					<Text style={{ fontSize: 14, color: DARK }}>设置</Text>
+					<Text style={{ fontSize: 14, color: tone().body }}>设置</Text>
 				</View>
 				<View
 					testID="pick"
@@ -369,8 +371,11 @@ function Sidebar() {
 						gap: 6,
 					}}
 				>
-					<Image src={appIcon} style={{ width: 20, height: 20 }} />
-					<Text style={{ fontSize: 12, color: DARK }}>
+					<Image
+						src={colorScheme() === "dark" ? appIconDark : appIcon}
+						style={{ width: 20, height: 20 }}
+					/>
+					<Text style={{ fontSize: 12, color: tone().body }}>
 						{settings().pickerShortcut.toUpperCase()}
 					</Text>
 				</View>
@@ -424,13 +429,13 @@ function SwatchTab() {
 						...PRIMARY_STYLE,
 						height: 32,
 						paddingHorizontal: 12,
-						backgroundColor: "#E7E5E4",
+						backgroundColor: tone().filled,
 					}}
 				>
 					<Text
 						style={{
 							fontSize: 12,
-							color: DARK,
+							color: tone().body,
 						}}
 					>
 						添加
@@ -456,13 +461,13 @@ function SwatchTab() {
 								paddingHorizontal: 10,
 								justifyContent: "center",
 								borderRadius: 13,
-								backgroundColor: on ? ACCENT : TABBED,
+								backgroundColor: on ? ACCENT : tone().tabIdle,
 							}}
 						>
 							<Text
 								style={{
 									fontSize: 12,
-									color: on ? LIGHT : DARK,
+									color: on ? tone().onAccent : tone().tabIdleInk,
 								}}
 							>
 								{f.title}
@@ -472,7 +477,7 @@ function SwatchTab() {
 				})}
 			</View>
 			{notice() ? (
-				<Text testID="notice" style={{ fontSize: 12, color: "#b91c1c" }}>
+				<Text testID="notice" style={{ fontSize: 12, color: tone().danger }}>
 					{notice()}
 				</Text>
 			) : null}
@@ -485,7 +490,7 @@ function SwatchTab() {
 					))}
 				</View>
 				{history().length === 0 ? (
-					<Text style={{ padding: 24, fontSize: 12, color: "#78716c" }}>
+					<Text style={{ padding: 24, fontSize: 12, color: tone().muted }}>
 						❄❄❄❄❄白茫茫一片真干净❄❄❄❄❄
 					</Text>
 				) : null}
@@ -526,7 +531,7 @@ function GroupChips(props: {
 				alignItems: "center",
 				gap: 6,
 				...(props.bordered
-					? { paddingTop: 10, borderTopWidth: 1, borderColor: "#e7e5e4" }
+					? { paddingTop: 10, borderTopWidth: 1, borderColor: tone().border }
 					: {}),
 			}}
 		>
@@ -543,13 +548,13 @@ function GroupChips(props: {
 							height: 26,
 							paddingHorizontal: 9,
 							borderRadius: 13,
-							backgroundColor: inGroup ? ACCENT : "#f5f5f4",
+							backgroundColor: inGroup ? ACCENT : tone().tabIdle,
 						}}
 					>
 						<Text
 							style={{
 								fontSize: 12,
-								color: inGroup ? LIGHT : DARK,
+								color: inGroup ? tone().onAccent : tone().tabIdleInk,
 							}}
 						>
 							{inGroup ? "✓ " : ""}
@@ -593,10 +598,10 @@ function GroupChips(props: {
 						justifyContent: "center",
 						borderRadius: 13,
 						borderWidth: 1,
-						borderColor: "#d6d3d1",
+						borderColor: tone().fieldBorder,
 					}}
 				>
-					<Text style={{ fontSize: 14, color: "#57534e" }}>+</Text>
+					<Text style={{ fontSize: 14, color: tone().muted }}>+</Text>
 				</View>
 			)}
 		</View>
@@ -650,9 +655,10 @@ function askForText(title: string, what: string, then: (text: string) => void) {
 	promptShown.set(true);
 }
 
-/** The color of a swatch's name text. */
+/** The color of a swatch's name text, under its color's block: the body text
+ * on the card, so it follows the theme. */
 function nameColor(_swatch: Swatch): string {
-	return "#292524";
+	return tone().body;
 }
 
 /** The color of a swatch's color value, on its color's block: dark or light
@@ -735,7 +741,7 @@ function SwatchCard(props: { swatch: Swatch }) {
 			}}
 			style={{
 				borderRadius: 12,
-				backgroundColor: "#ffffff",
+				backgroundColor: tone().card,
 			}}
 		>
 			<View
@@ -770,7 +776,7 @@ function SwatchCard(props: { swatch: Swatch }) {
 							bottom: 10,
 							right: 10,
 							fontSize: 14,
-							color: copied()?.color ?? "#292524",
+							color: copied()?.color ?? tone().body,
 						}}
 					>
 						已复制
@@ -816,7 +822,7 @@ function SwatchCard(props: { swatch: Swatch }) {
 						{s.name ?? "Unnamed"}
 					</Text>
 				)}
-				<Text style={{ fontSize: 12, color: "#a8a29e" }}>
+				<Text style={{ fontSize: 12, color: tone().faint }}>
 					{when(s.pickedAt)}
 				</Text>
 				{/* The swatch's own groups, at its foot: checked joins, unchecked
@@ -851,12 +857,12 @@ function Toggle(props: {
 				gap: 16,
 				padding: 14,
 				borderRadius: 12,
-				backgroundColor: "#ffffff",
+				backgroundColor: tone().card,
 			}}
 		>
 			<View style={{ flex: 1 }}>
-				<Text style={{ fontSize: 14, color: "#292524" }}>{props.title}</Text>
-				<Text style={{ fontSize: 12, color: "#78716c" }}>{props.detail}</Text>
+				<Text style={{ fontSize: 14, color: tone().body }}>{props.title}</Text>
+				<Text style={{ fontSize: 12, color: tone().muted }}>{props.detail}</Text>
 			</View>
 			<View
 				style={{
@@ -865,7 +871,7 @@ function Toggle(props: {
 					borderRadius: 11,
 					padding: 2,
 					justifyContent: "center",
-					backgroundColor: props.checked ? ACCENT : "#d6d3d1",
+					backgroundColor: props.checked ? ACCENT : tone().fieldBorder,
 				}}
 			>
 				<View
@@ -961,15 +967,15 @@ function SettingsTab() {
 			});
 	});
 	return (
-		<View style={{ flex: 1, padding: 24, gap: 18 }}>
-			<Text style={{ fontSize: 16, fontWeight: "600", color: "#1c1917" }}>
-				设置
-			</Text>
-			{notice() ? (
-				<Text testID="notice" style={{ fontSize: 12, color: "#b91c1c" }}>
-					{notice()}
+			<View style={{ flex: 1, padding: 24, gap: 18 }}>
+				<Text style={{ fontSize: 16, fontWeight: "600", color: tone().ink }}>
+					设置
 				</Text>
-			) : null}
+				{notice() ? (
+					<Text testID="notice" style={{ fontSize: 12, color: tone().danger }}>
+						{notice()}
+					</Text>
+				) : null}
 			{/* The language, first: it is the one setting the whole screen
 			    speaks by. auto follows the system (Chinese where the system
 			    prefers it, English wherever it does not); the two named
@@ -979,7 +985,7 @@ function SettingsTab() {
 					style={{
 						flexDirection: "row",
 						gap: 4,
-						backgroundColor: "#f5f5f4",
+						backgroundColor: tone().tabIdle,
 						borderRadius: 10,
 						padding: 3,
 					}}
@@ -1007,12 +1013,68 @@ function SettingsTab() {
 									backgroundColor: on ? ACCENT : "transparent",
 								}}
 							>
-								<Text style={{ fontSize: 12, color: on ? LIGHT : DARK }}>
+								<Text
+									style={{
+										fontSize: 12,
+										color: on
+											? tone().onAccent
+											: tone().body,
+									}}
+								>
 									{value === "auto"
 										? tr("跟随系统")
 										: value === "zh"
 											? "中文"
 											: "English"}
+								</Text>
+							</View>
+						);
+					})}
+				</View>
+			</Row>
+			{/* The appearance, beside the language: how bright the screens are,
+			    following the system or chosen, and every tone() read on every
+			    screen follows it at once. */}
+			<Row testID="row-theme" title="主题" detail="界面颜色的明暗">
+				<View
+					style={{
+						flexDirection: "row",
+						gap: 4,
+						backgroundColor: tone().tabIdle,
+						borderRadius: 10,
+						padding: 3,
+					}}
+				>
+					{(["system", "light", "dark"] as const).map((value) => {
+						const on = settings().theme === value;
+						const label =
+							value === "system"
+								? tr("跟随系统")
+								: value === "light"
+									? tr("浅色")
+									: tr("深色");
+						return (
+							<View
+								testID={`theme-${value}`}
+								onPress={() => save({ theme: value })}
+								role="radio"
+								accessibilityState={{ checked: on }}
+								accessibilityLabel={label}
+								style={{
+									height: 26,
+									paddingHorizontal: 10,
+									justifyContent: "center",
+									borderRadius: 8,
+									backgroundColor: on ? ACCENT : "transparent",
+								}}
+							>
+								<Text
+									style={{
+										fontSize: 12,
+										color: on ? tone().onAccent : tone().body,
+									}}
+								>
+									{label}
 								</Text>
 							</View>
 						);
@@ -1077,7 +1139,7 @@ function SettingsTab() {
 						...FIELD_STYLE,
 						width: 160,
 						justifyContent: "center",
-						borderColor: recording() ? ACCENT : "#e5e5e5",
+						borderColor: recording() ? ACCENT : tone().fieldBorder,
 					}}
 				>
 					<Text
@@ -1149,7 +1211,7 @@ function SettingsTab() {
 						...FIELD_STYLE,
 						width: 160,
 						justifyContent: "center",
-						borderColor: recordingWindow() ? ACCENT : "#e5e5e5",
+						borderColor: recordingWindow() ? ACCENT : tone().fieldBorder,
 					}}
 				>
 					<Text
@@ -1181,12 +1243,12 @@ function SettingsTab() {
 						if (e.value === undefined) return;
 						save({ fontFamily: e.value || null });
 					}}
-					itemClass="rounded-md px-3 py-2 text-[13px] text-neutral-700 hover:bg-neutral-100 selected:bg-indigo-50 selected:text-indigo-600"
+					itemClass="rounded-md px-3 py-2 text-[13px] text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700 selected:bg-indigo-50 selected:text-indigo-600"
 					itemStyle={fontStyle({ textAlign: "center" })}
 					listClass="p-1"
 					popupStyle={{
 						borderRadius: 10,
-						backgroundColor: "#ffffff",
+						backgroundColor: tone().card,
 						boxShadow: "0 10px 28px rgba(0, 0, 0, 0.18)",
 					}}
 					trigger={
@@ -1289,7 +1351,11 @@ function SettingsTab() {
 				<TextView
 					testID="update-notes"
 					markdown={updateNotes()}
-					style={{ padding: 12, borderRadius: 12, backgroundColor: "#ffffff" }}
+					style={{
+						padding: 12,
+						borderRadius: 12,
+						backgroundColor: tone().card,
+					}}
 				/>
 			) : null}
 		</View>
@@ -1321,12 +1387,12 @@ function Row(props: {
 				gap: 14,
 				padding: 14,
 				borderRadius: 12,
-				backgroundColor: "#ffffff",
+				backgroundColor: tone().card,
 			}}
 		>
 			<View style={{ flex: 1 }}>
-				<Text style={{ fontSize: 15, color: "#292524" }}>{props.title}</Text>
-				<Text style={{ fontSize: 12, color: "#78716c" }}>{props.detail}</Text>
+				<Text style={{ fontSize: 15, color: tone().ink }}>{props.title}</Text>
+				<Text style={{ fontSize: 12, color: tone().muted }}>{props.detail}</Text>
 			</View>
 			{props.children}
 		</View>
@@ -1356,7 +1422,7 @@ function TextPrompt() {
 				bottom: 0,
 				alignItems: "center",
 				justifyContent: "center",
-				backgroundColor: "rgba(0, 0, 0, 0.25)",
+				backgroundColor: tone().scrim,
 			}}
 		>
 			<View
@@ -1365,11 +1431,11 @@ function TextPrompt() {
 					gap: 12,
 					padding: 18,
 					borderRadius: 14,
-					backgroundColor: "#ffffff",
+					backgroundColor: tone().card,
 					boxShadow: "0 12px 32px rgba(0, 0, 0, 0.25)",
 				}}
 			>
-				<Text style={{ fontSize: 14, fontWeight: "600", color: "#1c1917" }}>
+				<Text style={{ fontSize: 14, fontWeight: "600", color: tone().ink }}>
 					{p.title}
 				</Text>
 				<Input
@@ -1384,7 +1450,7 @@ function TextPrompt() {
 					style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}
 				>
 					<View onPress={close} style={{ padding: 8 }}>
-						<Text style={{ fontSize: 14, color: "#44403c" }}>取消</Text>
+						<Text style={{ fontSize: 14, color: tone().muted }}>取消</Text>
 					</View>
 					<View
 						onPress={confirm}
@@ -1395,7 +1461,7 @@ function TextPrompt() {
 							backgroundColor: ACCENT,
 						}}
 					>
-						<Text style={{ fontSize: 14, color: "#ffffff" }}>确认</Text>
+						<Text style={{ fontSize: 14, color: tone().onAccent }}>确认</Text>
 					</View>
 				</View>
 			</View>
@@ -1496,7 +1562,7 @@ function AddDialog() {
 				bottom: 0,
 				alignItems: "center",
 				justifyContent: "center",
-				backgroundColor: "rgba(0, 0, 0, 0.25)",
+				backgroundColor: tone().scrim,
 			}}
 		>
 			<View
@@ -1505,11 +1571,11 @@ function AddDialog() {
 					gap: 12,
 					padding: 18,
 					borderRadius: 14,
-					backgroundColor: "#ffffff",
+					backgroundColor: tone().card,
 					boxShadow: "0 12px 32px rgba(0, 0, 0, 0.25)",
 				}}
 			>
-				<Text style={{ fontSize: 14, fontWeight: "600", color: "#1c1917" }}>
+				<Text style={{ fontSize: 14, fontWeight: "600", color: tone().ink }}>
 					添加色板
 				</Text>
 				<RequiredField
@@ -1547,7 +1613,7 @@ function AddDialog() {
 					/>
 				</Field>
 				{error() ? (
-					<Text testID="add-error" style={{ fontSize: 12, color: "#b91c1c" }}>
+					<Text testID="add-error" style={{ fontSize: 12, color: tone().danger }}>
 						{error()}
 					</Text>
 				) : null}
@@ -1555,7 +1621,7 @@ function AddDialog() {
 					style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}
 				>
 					<View onPress={close} style={{ padding: 8 }}>
-						<Text style={{ fontSize: 14, color: "#44403c" }}>取消</Text>
+						<Text style={{ fontSize: 14, color: tone().muted }}>取消</Text>
 					</View>
 					<View
 						testID="add-confirm"
@@ -1567,13 +1633,13 @@ function AddDialog() {
 							backgroundColor: ACCENT,
 						}}
 					>
-						<Text
-							style={{
-								fontSize: 14,
-								color: LIGHT,
-							}}
-						>
-							确认
+					<Text
+						style={{
+							fontSize: 14,
+							color: tone().onAccent,
+						}}
+					>
+						确认
 						</Text>
 					</View>
 				</View>
@@ -1586,9 +1652,9 @@ function AddDialog() {
 function Field(props: { label: string; hint: string; children?: any }) {
 	return (
 		<View style={{ gap: 4 }}>
-			<Text style={{ fontSize: 14, color: "#292524" }}>{props.label}</Text>
+			<Text style={{ fontSize: 14, color: tone().body }}>{props.label}</Text>
 			{props.children}
-			<Text style={{ fontSize: 12, color: "#a8a29e" }}>{props.hint}</Text>
+			<Text style={{ fontSize: 12, color: tone().faint }}>{props.hint}</Text>
 		</View>
 	);
 }
@@ -1596,9 +1662,9 @@ function Field(props: { label: string; hint: string; children?: any }) {
 function RequiredField(props: { label: string; hint: string; children?: any }) {
 	return (
 		<View style={{ gap: 4 }}>
-			<Text style={{ fontSize: 14, color: "#ff3f0e" }}>{props.label}</Text>
+			<Text style={{ fontSize: 14, color: tone().required }}>{props.label}</Text>
 			{props.children}
-			<Text style={{ fontSize: 12, color: "#a8a29e" }}>{props.hint}</Text>
+			<Text style={{ fontSize: 12, color: tone().faint }}>{props.hint}</Text>
 		</View>
 	);
 }

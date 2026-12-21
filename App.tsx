@@ -1,7 +1,7 @@
 // The app's entry: its windows, the tray icon, the global shortcut and what
 // starts with the system. The screens live in src/.
 
-import { effect, keymap, mount } from "nsh";
+import { effect, keymap, mount, setColorScheme } from "nsh";
 import { Application, GlobalShortcut, Tray, Window } from "nsh/desktop";
 import { setLocale } from "nsh/i18n";
 import { promptForUpdate } from "nsh/updater";
@@ -135,6 +135,14 @@ function Root() {
 	effect(() => {
 		const choice = settings().language;
 		setLocale(choice === "zh" ? "zh-CN" : choice === "en" ? "en" : null);
+	});
+
+	// The appearance the app wears: system follows the machine's light and
+	// dark, the two named choices override it at once — colorScheme() and
+	// every tone() read then repaint the screens.
+	effect(() => {
+		const t = settings().theme;
+		setColorScheme(t === "light" || t === "dark" ? t : "system");
 	});
 
 	return (

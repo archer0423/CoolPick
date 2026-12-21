@@ -1,64 +1,162 @@
-// The app's look, shared by its screens: a calm neutral light theme with a
-// single accent, in the style NSH apps use (Tailwind classes with tokens).
+// The app's look, shared by its screens: a calm neutral theme with a single
+// accent, in the style NSH apps use (Tailwind classes with tokens). The
+// colors are reactive: `tone()` reads NSH's `colorScheme()`, so every style
+// built from it — and every component that reads one inside its render —
+// changes the moment the app switches between the light and dark palettes.
 
-/** The accent, the app's one color besides the neutrals. */
+import { colorScheme } from "nsh";
+
+/** The accent, the app's one color besides the neutrals. The same in both. */
 export const ACCENT = "#3AA782";
 
-export const LIGHT = "#F8FAFC";
+/** A neutral theme: the colors a screen paints with. */
+export interface Palette {
+	/** The window's own ground, behind the panels. */
+	app: string;
+	/** The left column's ground. */
+	panel: string;
+	/** A card, a field, a popup: a raised surface. */
+	card: string;
+	/** A field's outline. */
+	fieldBorder: string;
+	/** A quiet divider between rows. */
+	border: string;
+	/** A heading's text. */
+	ink: string;
+	/** Body text. */
+	body: string;
+	/** A secondary label. */
+	muted: string;
+	/** A tertiary one: a timestamp, a hint. */
+	faint: string;
+	/** Text over the accent. */
+	onAccent: string;
+	/** An unselected chip or tab's ground. */
+	tabIdle: string;
+	/** Text in an unselected chip or tab. */
+	tabIdleInk: string;
+	/** A chosen row or tab's ground. */
+	selected: string;
+	/** A quiet filled control's ground: the settings tab, the add button. */
+	filled: string;
+	/** An error. */
+	danger: string;
+	/** A required field's mark. */
+	required: string;
+	/** The dim behind a dialog. */
+	scrim: string;
+	/** A toast's ground and text: it turns over with the theme. */
+	toastBg: string;
+	toastInk: string;
+	/** The picker's coordinate bar: a neutral strip over the screen. */
+	pickerStrip: string;
+	pickerStripInk: string;
+	/** The picker's floating card: a dim panel over any screen content. */
+	pickerCard: string;
+}
 
-export const DARK = "#171717";
+const LIGHT: Palette = {
+	app: "#f5f5f4",
+	panel: "#fafaf9",
+	card: "#ffffff",
+	fieldBorder: "#e5e5e5",
+	border: "#e7e5e4",
+	ink: "#1c1917",
+	body: "#292524",
+	muted: "#78716c",
+	faint: "#a8a29e",
+	onAccent: "#f8fafc",
+	tabIdle: "#f5f5f4",
+	tabIdleInk: "#292524",
+	selected: "#e7e5e4",
+	filled: "#e7e5e4",
+	danger: "#b91c1c",
+	required: "#ff3f0e",
+	scrim: "rgba(0, 0, 0, 0.25)",
+	toastBg: "#1c1917",
+	toastInk: "#fafaf9",
+	pickerStrip: "#ffffff",
+	pickerStripInk: "#111827",
+	pickerCard: "rgba(17, 24, 39, 0.92)",
+};
 
-export const TABBED = "#F5F5F4";
+/** The dark look, built on the slate base #272E33: the card sits at the base,
+ * the window ground steps below it, the lines and chips above, the texts cool
+ * from near-white down — the same hierarchy the warm neutrals had, in hue. */
+const DARK: Palette = {
+	app: "#181C20",
+	panel: "#1F252A",
+	card: "#272E33",
+	fieldBorder: "#3F4951",
+	border: "#363F46",
+	ink: "#F4F6F7",
+	body: "#DCE1E4",
+	muted: "#A2ABB1",
+	faint: "#737C83",
+	onAccent: "#f8fafc",
+	tabIdle: "#2D353B",
+	tabIdleInk: "#DCE1E4",
+	selected: "#3F4951",
+	filled: "#3F4951",
+	danger: "#f87171",
+	required: "#ff6a4d",
+	scrim: "rgba(0, 0, 0, 0.6)",
+	toastBg: "#F4F6F7",
+	toastInk: "#1C2226",
+	pickerStrip: "#1C2226",
+	pickerStripInk: "#F4F6F7",
+	pickerCard: "rgba(24, 28, 32, 0.94)",
+};
 
-/** A card's classes: white, rounded, softly raised. */
-export const CARD = "rounded-xl bg-white shadow-sm";
+/** The palette of the appearance shown. Reads colorScheme() inside the render
+ * that asks for it, so a change of the theme repaints the whole screen. */
+export function tone(): Palette {
+	return colorScheme() === "dark" ? DARK : LIGHT;
+}
 
-/** A small, quiet label's classes. */
-export const MUTED = "text-xs text-neutral-500";
-
-/** A text field's classes. */
-export const FIELD =
-	"h-9 rounded-lg border border-neutral-200 bg-white px-3 text-sm text-neutral-900";
-
-/** A text field's style, for the views that take one: the same look as FIELD. */
+/** A text field's style, for the views that take one. Its colors read the
+ * theme through getters, so a screen that spreads it follows the palette. */
 export const FIELD_STYLE = {
 	height: 36,
 	borderRadius: 8,
 	borderWidth: 1,
-	borderColor: "#e5e5e5",
-	backgroundColor: "#ffffff",
+	get borderColor() {
+		return tone().fieldBorder;
+	},
+	get backgroundColor() {
+		return tone().card;
+	},
 	paddingHorizontal: 12,
 	fontSize: 14,
-	color: DARK,
-} as const;
+	get color() {
+		return tone().body;
+	},
+};
 
-/** A button's classes, neutral. */
-export const BUTTON =
-	"h-9 items-center justify-center rounded-lg border border-neutral-200 bg-white px-3 active:bg-neutral-100";
-
-/** A button's classes, the accent one. */
+/** A button's style, the accent one. The literal fields are `as const` so the
+ * object still fits a ViewStyle when spread; the color fields read the theme. */
 export const PRIMARY_STYLE = {
 	height: 36,
-	flexDirection: "row",
-	alignItems: "center",
-	justifyContent: "center",
+	flexDirection: "row" as const,
+	alignItems: "center" as const,
+	justifyContent: "center" as const,
 	gap: 6,
 	paddingHorizontal: 14,
 	borderRadius: 8,
 	backgroundColor: ACCENT,
-} as const;
+};
 
-/** A plain button's style: white, outlined. */
+/** A plain button's style: a card, outlined. */
 export const BUTTON_STYLE = {
 	...PRIMARY_STYLE,
 	borderWidth: 1,
-	borderColor: "#e5e5e5",
-	backgroundColor: "#ffffff",
-} as const;
-
-/** A button's classes, the accent one. */
-export const PRIMARY =
-	"h-9 items-center justify-center rounded-lg px-3 active:opacity-80";
+	get borderColor() {
+		return tone().fieldBorder;
+	},
+	get backgroundColor() {
+		return tone().card;
+	},
+};
 
 /** The formats a color is copied in. */
 export type ColorFormat = "hex" | "rgb" | "hsl" | "hsv" | "cmyk";
