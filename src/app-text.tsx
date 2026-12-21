@@ -1,8 +1,10 @@
-// The app's Text: nsh's, with the interface font applied. Every screen
-// imports this one, so the settings' font reaches all text at once.
+// The app's Text: nsh's, with the interface font applied and the app's
+// language spoken. Every screen imports this one, so the settings' font and
+// the language reach all text at once.
 
 import { Text as NshText } from "nsh";
 import type { StyleProp, TextProps, TextStyle } from "nsh";
+import { tr } from "./i18n";
 import { fontFamily } from "./library-state";
 
 /** The text's style with the interface font over it: the font comes after
@@ -21,12 +23,26 @@ function fontOver(style: StyleProp<TextStyle>): StyleProp<TextStyle> {
 	return family ? [style, { fontFamily: family }] : style;
 }
 
+/** The children with their text translated: a plain string and every string
+ * of a list, where the screens mix text with other nodes. What the language
+ * has no English for shows its source, and so does text that is not words
+ * at all: a color, a number. */
+function spoken(children: TextProps["children"]): TextProps["children"] {
+	if (typeof children === "string") return tr(children);
+	if (Array.isArray(children)) {
+		return children.map((child) =>
+			typeof child === "string" ? tr(child) : child,
+		);
+	}
+	return children;
+}
+
 /** The app's text: nsh's, with the interface font's family over its own
- * style. */
+ * style and the language's words in place of the screens'. */
 export function Text(props: TextProps) {
 	return (
 		<NshText {...props} style={fontOver(props.style)}>
-			{props.children}
+			{spoken(props.children)}
 		</NshText>
 	);
 }

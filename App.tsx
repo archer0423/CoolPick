@@ -3,9 +3,11 @@
 
 import { effect, keymap, mount } from "nsh";
 import { Application, GlobalShortcut, Tray, Window } from "nsh/desktop";
+import { setLocale } from "nsh/i18n";
 import { promptForUpdate } from "nsh/updater";
 import { App as Main } from "./src/App";
 import trayIcon from "./assets/icon.png";
+import { tr } from "./src/i18n";
 import { pickerShortcut, settings, windowShortcut } from "./src/library-state";
 import { Picker } from "./src/Picker";
 import {
@@ -105,15 +107,15 @@ function Root() {
 			},
 			menu: [
 				{
-					label: "Pick Color",
+					label: tr("取色"),
 					onSelect: openPicker,
 				},
 				{
-					label: "Show CoolPick",
+					label: tr("显示 CoolPick"),
 					onSelect: showMainWindow,
 				},
 				{
-					label: "Check for Updates…",
+					label: tr("检查更新…"),
 					onSelect: () => {
 						// Not quiet: the user hears whether there is a newer
 						// version, or why there is not.
@@ -121,10 +123,18 @@ function Root() {
 					},
 				},
 				{ type: "separator" },
-				{ label: "Quit", onSelect: () => Application.quit() },
+				{ label: tr("退出"), onSelect: () => Application.quit() },
 			],
 		});
 		return () => Tray.set(null);
+	});
+
+	// The language NSH's own windows speak (the update prompt among them),
+	// mirrored from the app's: a named choice sets it, auto leaves NSH to
+	// follow the system, which the app's text does the same way.
+	effect(() => {
+		const choice = settings().language;
+		setLocale(choice === "zh" ? "zh-CN" : choice === "en" ? "en" : null);
 	});
 
 	return (
@@ -146,7 +156,7 @@ function Root() {
 			<Window
 				id={OVERLAY}
 				kind="overlay"
-				title="Pick Color"
+				title={tr("取色")}
 				defaultSize={{ width: 1280, height: 800 }}
 				defaultMode="fullScreen"
 				// An overlay takes no pointer and no focus by default: this one

@@ -17,6 +17,7 @@ export const settings = signal<Settings>({
   launchAtLogin: false,
   colorFormat: "hex",
   fontFamily: null,
+  language: "auto",
 });
 /** The interface font's family, `null` for the system default: what the
  * shared Text applies, so every screen follows the setting. */

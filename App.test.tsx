@@ -9,8 +9,14 @@ import { Application } from "nsh/desktop";
 import { Fonts } from "coolpick-native";
 import { placePanel } from "./src/panel-placement";
 
-/** The app on a desktop, where windows, menus and the mouse are. */
-const desktop = () => open("./App.tsx", { platform: "windows" });
+/** The app on a desktop, where windows, menus and the mouse are. The system
+ * language is set to Chinese so the tests speak to the same words the screens
+ * show; the language feature's own test changes it from there. */
+const desktop = () =>
+	open("./App.tsx", {
+		platform: "windows",
+		localeSettings: { languages: ["zh-CN"] },
+	});
 
 /** A name no user would give, so a collision is a test of its own. */
 const name = (what: string) => `t-${what}`;
@@ -370,4 +376,44 @@ test("a long font's name stays inside the field it is shown in", async () => {
 	expect(field).not.toBeNull();
 	expect(text).not.toBeNull();
 	expect(text!.x + text!.width).toBeLessThanOrEqual(field!.x + field!.width);
+});
+
+test("the language switches every text, and auto follows the system", async () => {
+	const app = await desktop();
+	// The helper's system is Chinese, and the setting is auto: the app speaks Chinese.
+	expect(app.texts()).toContain("色板");
+	await app.press("id:settings-tab");
+	expect(app.shows("id:row-language")).toBe(true);
+	// A named choice overrides the system: English at once, without a reload.
+	await app.press("id:language-en");
+	await app.wait(150);
+	expect(app.texts()).toContain("Swatches");
+	expect(app.texts()).toContain("Settings");
+	expect(app.texts()).toContain("Close to tray");
+	expect(app.texts()).not.toContain("色板");
+	// auto returns to what the system asks for: Chinese here.
+	await app.press("id:language-auto");
+	await app.wait(150);
+	expect(app.texts()).toContain("色板");
+	expect(app.texts()).not.toContain("Swatches");
+});
+
+test("auto follows a non-Chinese system as English", async () => {
+	// A system that speaks neither of the app's languages counts as English,
+	// and one that leads with English speaks English.
+	const app = await open("./App.tsx", {
+		platform: "windows",
+		localeSettings: { languages: ["ja-JP"] },
+	});
+	expect(app.texts()).toContain("Swatches");
+	expect(app.texts()).not.toContain("色板");
+	// A named Chinese choice still speaks Chinese against that system.
+	await app.press("id:settings-tab");
+	await app.press("id:language-zh");
+	await app.wait(150);
+	expect(app.texts()).toContain("色板");
+	// auto again, as every test leaves the shared library: English here.
+	await app.press("id:language-auto");
+	await app.wait(150);
+	expect(app.texts()).toContain("Swatches");
 });

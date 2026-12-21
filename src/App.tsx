@@ -18,6 +18,7 @@ import type { ViewRef } from "nsh";
 import type { Group, Settings, Swatch } from "coolpick-native";
 import { Fonts, Swatches } from "coolpick-native";
 import { Text, fontStyle } from "./app-text";
+import { tr } from "./i18n";
 import {
 	act,
 	groupFilter,
@@ -283,21 +284,25 @@ function Sidebar() {
 								Menu.popup(
 									[
 										{
-											label: "新建",
+											label: tr("新建"),
 											onSelect: () =>
 												act(() => {
-													Swatches.createGroup("未命名");
+													// The default name is data the group keeps: it is
+													// born in the language the app speaks then.
+													Swatches.createGroup(tr("未命名"));
 												}),
 										},
 										{
-											label: "重命名",
+											label: tr("重命名"),
 											onSelect: () =>
-												askForText("Rename", group.name, (name) =>
+												// The raw key: the prompt shows its title
+												// through Text, which speaks by itself.
+												askForText("重命名", group.name, (name) =>
 													act(() => Swatches.renameGroup(group.id, name)),
 												),
 										},
 										{
-											label: "删除",
+											label: tr("删除"),
 											onSelect: () =>
 												act(() => {
 													Swatches.deleteGroup(group.id);
@@ -405,7 +410,7 @@ function SwatchTab() {
 			<View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
 				<Input
 					value={search()}
-					placeholder="搜索"
+					placeholder={tr("搜索")}
 					style={fontStyle({ ...FIELD_STYLE, flex: 1 })}
 					onChange={(e) => {
 						search.set(e.value);
@@ -557,7 +562,7 @@ function GroupChips(props: {
 				<Input
 					testID={props.fieldId}
 					autoFocus
-					placeholder="分组名称"
+					placeholder={tr("分组名称")}
 					style={fontStyle({
 						...FIELD_STYLE,
 						height: 26,
@@ -697,7 +702,9 @@ function SwatchCard(props: { swatch: Swatch }) {
 			// message keeps it: a later change does not repaint a message
 			// already shown.
 			.then(() => showCopied(s.id, valueColor(s)))
-			.catch((error) => showToast(`已复制: ${error}`, 4000));
+			.catch((error) =>
+				showToast(tr("已复制: {error}", { error }), 4000),
+			);
 	};
 	return (
 		<View
@@ -794,7 +801,7 @@ function SwatchCard(props: { swatch: Swatch }) {
 					<Input
 						testID="rename-field"
 						defaultValue={s.name ?? ""}
-						placeholder="Name"
+						placeholder={tr("名称")}
 						autoFocus
 						// The old name is selected: typing replaces it.
 						selectTextOnFocus
@@ -883,12 +890,12 @@ function launchAtLoginRefusal(error: unknown): string {
 	const e = error as { code?: string; message?: string } | null;
 	const text = `${e?.code ?? ""} ${e?.message ?? ""} ${String(error)}`;
 	if (text.includes("ERR_FEATURE_UNAVAILABLE_ON_PLATFORM"))
-		return "应用未安装，不支持添加启动项";
-	if (text.includes("ERR_ACCESS_DENIED")) return "拒绝访问启动项";
-	if (text.includes("EACCES")) return "拒绝修改启动项";
-	if (text.includes("ENAMETOOLONG")) return "启动项名称太长了";
-	if (text.includes("EINVAL")) return "无法命名启动项";
-	return `设置启动项失败: ${e?.code ?? String(error)}`;
+		return tr("应用未安装，不支持添加启动项");
+	if (text.includes("ERR_ACCESS_DENIED")) return tr("拒绝访问启动项");
+	if (text.includes("EACCES")) return tr("拒绝修改启动项");
+	if (text.includes("ENAMETOOLONG")) return tr("启动项名称太长了");
+	if (text.includes("EINVAL")) return tr("无法命名启动项");
+	return tr("设置启动项失败: {code}", { code: e?.code ?? String(error) });
 }
 
 function SettingsTab() {
@@ -933,7 +940,7 @@ function SettingsTab() {
 				.then((taken) => {
 					if (!taken) return;
 					save({ windowShortcut: "" });
-					showToast("快捷键取消录制");
+					showToast(tr("快捷键取消录制"));
 				})
 				.catch(() => {});
 		});
@@ -956,13 +963,62 @@ function SettingsTab() {
 	return (
 		<View style={{ flex: 1, padding: 24, gap: 18 }}>
 			<Text style={{ fontSize: 16, fontWeight: "600", color: "#1c1917" }}>
-				Settings
+				设置
 			</Text>
 			{notice() ? (
 				<Text testID="notice" style={{ fontSize: 12, color: "#b91c1c" }}>
 					{notice()}
 				</Text>
 			) : null}
+			{/* The language, first: it is the one setting the whole screen
+			    speaks by. auto follows the system (Chinese where the system
+			    prefers it, English wherever it does not); the two named
+			    choices show in their own tongue, as language pickers do. */}
+			<Row testID="row-language" title="语言" detail="界面文字的语言">
+				<View
+					style={{
+						flexDirection: "row",
+						gap: 4,
+						backgroundColor: "#f5f5f4",
+						borderRadius: 10,
+						padding: 3,
+					}}
+				>
+					{(["auto", "zh", "en"] as const).map((value) => {
+						const on = settings().language === value;
+						return (
+							<View
+								testID={`language-${value}`}
+								onPress={() => save({ language: value })}
+								role="radio"
+								accessibilityState={{ checked: on }}
+								accessibilityLabel={
+									value === "auto"
+										? tr("跟随系统")
+										: value === "zh"
+											? "中文"
+											: "English"
+								}
+								style={{
+									height: 26,
+									paddingHorizontal: 10,
+									justifyContent: "center",
+									borderRadius: 8,
+									backgroundColor: on ? ACCENT : "transparent",
+								}}
+							>
+								<Text style={{ fontSize: 12, color: on ? LIGHT : DARK }}>
+									{value === "auto"
+										? tr("跟随系统")
+										: value === "zh"
+											? "中文"
+											: "English"}
+								</Text>
+							</View>
+						);
+					})}
+				</View>
+			</Row>
 			<Row
 				testID="row-picker-shortcut"
 				title="屏幕取色"
@@ -1008,13 +1064,13 @@ function SettingsTab() {
 						registerShortcut(keystroke)
 							.then((taken) => {
 								if (!taken) {
-									showToast(`${keystroke.toUpperCase()} 已被占用`);
+									showToast(tr("{shortcut} 已被占用", { shortcut: keystroke.toUpperCase() }));
 									return;
 								}
 								save({ pickerShortcut: keystroke });
 							})
 							.catch(() => {
-								showToast(`${keystroke.toUpperCase()} 已被占用`);
+								showToast(tr("{shortcut} 已被占用", { shortcut: keystroke.toUpperCase() }));
 							});
 					}}
 					style={{
@@ -1080,13 +1136,13 @@ function SettingsTab() {
 						registerWindowShortcut(keystroke)
 							.then((taken) => {
 								if (!taken) {
-									showToast(`${keystroke.toUpperCase()} 已被占用`);
+									showToast(tr("{shortcut} 已被占用", { shortcut: keystroke.toUpperCase() }));
 									return;
 								}
 								save({ windowShortcut: keystroke });
 							})
 							.catch(() => {
-								showToast(`${keystroke.toUpperCase()} 已被占用`);
+								showToast(tr("{shortcut} 已被占用", { shortcut: keystroke.toUpperCase() }));
 							});
 					}}
 					style={{
@@ -1117,7 +1173,7 @@ function SettingsTab() {
 				<Select
 					testID="interface-font"
 					items={[
-						{ value: "", title: "系统默认" },
+						{ value: "", title: tr("系统默认") },
 						...fontFamilies().map((f) => ({ value: f, title: f })),
 					]}
 					value={settings().fontFamily ?? ""}
@@ -1328,7 +1384,7 @@ function TextPrompt() {
 					style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}
 				>
 					<View onPress={close} style={{ padding: 8 }}>
-						<Text style={{ fontSize: 14, color: "#44403c" }}>Cancel</Text>
+						<Text style={{ fontSize: 14, color: "#44403c" }}>取消</Text>
 					</View>
 					<View
 						onPress={confirm}
@@ -1339,7 +1395,7 @@ function TextPrompt() {
 							backgroundColor: ACCENT,
 						}}
 					>
-						<Text style={{ fontSize: 14, color: "#ffffff" }}>OK</Text>
+						<Text style={{ fontSize: 14, color: "#ffffff" }}>确认</Text>
 					</View>
 				</View>
 			</View>
@@ -1366,13 +1422,18 @@ function AddDialog() {
 	const add = () => {
 		const text = value().trim();
 		if (!text) {
-			error.set("A color is required.");
+			// The key, not the words: the error line renders through Text, so
+			// it speaks by itself, and follows the language even if it changes
+			// while the dialog is open.
+			error.set("必须填写颜色");
 			return;
 		}
 		const hex = parseColor(text);
 		if (!hex) {
 			error.set(
-				`“${text}” is not a color: give #RGB, #RRGGBB, rgb(), hsl(), hsv() or cmyk().`,
+				tr("“{value}” 不是颜色：可用 #RGB、#RRGGBB、rgb()、hsl()、hsv() 或 cmyk()。", {
+					value: text,
+				}),
 			);
 			return;
 		}
@@ -1453,7 +1514,9 @@ function AddDialog() {
 				</Text>
 				<RequiredField
 					label="颜色*"
-					hint={`支持格式: ${FORMATS.map((f) => f.title).join("/")}`}
+					hint={tr("支持格式: {formats}", {
+						formats: FORMATS.map((f) => f.title).join("/"),
+					})}
 				>
 					<Input
 						testID="add-color"
@@ -1467,7 +1530,7 @@ function AddDialog() {
 				<Field label="别名" hint="支持搜索（可选）">
 					<Input
 						testID="add-name"
-						placeholder="颜色别名"
+						placeholder={tr("颜色别名")}
 						style={fontStyle(FIELD_STYLE)}
 						onChange={(e) => alias.set(e.value)}
 						onSubmit={add}

@@ -45,6 +45,10 @@ pub struct Settings {
     pub color_format: String,
     /// The interface font's family, or `None` for the system default.
     pub font_family: Option<String>,
+    /// The language of the app's text: `auto` follows the system's preferred
+    /// languages (Chinese where they lead, English in every other case),
+    /// `zh` and `en` choose one outright.
+    pub language: String,
 }
 
 impl Default for Settings {
@@ -56,6 +60,7 @@ impl Default for Settings {
             launch_at_login: false,
             color_format: "hex".into(),
             font_family: None,
+            language: "auto".into(),
         }
     }
 }
@@ -356,12 +361,15 @@ impl Library {
                 .filter(|v| matches!(v.as_str(), "hex" | "rgb" | "hsl" | "hsv" | "cmyk"))
                 .unwrap_or(defaults.color_format),
             font_family: get("font_family")?.filter(|v| !v.is_empty()),
+            language: get("language")?
+                .filter(|v| matches!(v.as_str(), "auto" | "zh" | "en"))
+                .unwrap_or(defaults.language),
         })
     }
 
     pub fn save_settings(&self, settings: &Settings) -> Result<(), String> {
         let conn = self.conn()?;
-        let pairs: [(&str, String); 6] = [
+        let pairs: [(&str, String); 7] = [
             ("picker_shortcut", settings.picker_shortcut.clone()),
             ("window_shortcut", settings.window_shortcut.clone()),
             ("tray", settings.tray.to_string()),
@@ -371,6 +379,7 @@ impl Library {
                 "font_family",
                 settings.font_family.clone().unwrap_or_default(),
             ),
+            ("language", settings.language.clone()),
         ];
         for (key, value) in pairs {
             conn.execute(
