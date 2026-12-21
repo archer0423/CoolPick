@@ -41,6 +41,9 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
+# What this run built, so an older release's leftovers in dist are never
+# uploaded again. The second back: same-second writes still count as fresh.
+$started = (Get-Date).AddSeconds(-1)
 
 function Write-Step($message) {
 	Write-Host "→ $message"
@@ -162,6 +165,18 @@ $assets = @($archives.FullName) + @(
 	(Join-Path $root "dist\latest.json"),
 	(Join-Path $root "dist\latest.json.sig")
 ) | Where-Object { Test-Path $_ }
+
+# The installer, when Inno Setup built one this run: its fixed name makes
+# releases/latest/download/CoolPick-setup.exe a stable link across releases,
+# so it is not named after the version. The manifest never sees it, and an
+# installer left in dist by an older release is not carried along.
+$installer = Join-Path $root "dist\CoolPick-setup.exe"
+if ((Test-Path $installer) -and ((Get-Item $installer).LastWriteTime -ge $started)) {
+	$assets += $installer
+	Write-Step "the release carries the installer $installer"
+} else {
+	Write-Warning "No installer built this run: the release carries no CoolPick-setup.exe."
+}
 
 Write-Step "uploading the release $Tag"
 $ghArgs = @("release", "create", $Tag, "--title", "CoolPick $Version", "--notes-file", $NotesFile)
