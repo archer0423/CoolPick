@@ -31,3 +31,7 @@ The first release of CoolPick, a screen color picker built with
 ## 修复
 
 - 更新源指向的 GitHub 仓库名修正为 `archer0423/CoolPick`。
+- **高 DPI 下取色错位**：截屏缓冲的每一行是物理像素，采样时却按显示器的逻辑点
+  宽步进——非 100% 缩放下放大镜与 HEX 都会取到偏移后的颜色，200% 时右、下半区
+  更是取不到像素而显示为黑。现按缓冲自身的物理行宽索引，越界检查也改用真实
+  缓冲长度。

@@ -34,15 +34,26 @@ impl Pixel {
 
 /// The screen as it was when the picker opened.
 pub struct Shot {
-    displays: Vec<(DisplayInfo, Vec<u8>)>,
+    displays: Vec<Captured>,
+}
+
+/// One display as it was captured: its frame in points, and its pixels in
+/// physical ones. The buffer's rows are as wide as the scaled display, so a
+/// row steps by `stride`, never by the logical point width.
+struct Captured {
+    info: DisplayInfo,
+    /// Four bytes to the pixel, top row first.
+    pixels: Vec<u8>,
+    /// Pixels in one row of the buffer, equal for a 100% display to `info.width`.
+    stride: usize,
 }
 
 impl Shot {
     pub fn capture() -> Result<Self, String> {
         let mut shots = Vec::new();
-        for d in displays() {
-            let pixels = capture_rect(d.x, d.y, d.width, d.height)?;
-            shots.push((d, pixels));
+        for info in displays() {
+            let (pixels, stride) = capture_rect(info.x, info.y, info.width, info.height)?;
+            shots.push(Captured { info, pixels, stride });
         }
         if shots.is_empty() {
             return Err("there is no display to capture".into());
@@ -51,20 +62,24 @@ impl Shot {
     }
 
     pub fn displays(&self) -> Vec<DisplayInfo> {
-        self.displays.iter().map(|(d, _)| d.clone()).collect()
+        self.displays.iter().map(|c| c.info.clone()).collect()
     }
 
     /// The pixel at `(x, y)` in points, from the display it falls on.
     pub fn pixel(&self, x: i32, y: i32) -> Option<Pixel> {
-        for (d, pixels) in &self.displays {
+        for captured in &self.displays {
+            let d = &captured.info;
             if x >= d.x && x < d.x + d.width as i32 && y >= d.y && y < d.y + d.height as i32 {
                 let px = (((x - d.x) as f64) * d.scale) as usize;
                 let py = (((y - d.y) as f64) * d.scale) as usize;
-                if px >= d.width as usize || py >= d.height as usize {
+                // Rows are physical, so they step by the buffer's own width:
+                // the display's logical width would shear the picture at
+                // every scale above 100%.
+                let i = (py * captured.stride + px) * 4;
+                if i + 4 > captured.pixels.len() {
                     return None;
                 }
-                let i = (py * d.width as usize + px) * 4;
-                let (a, b, c) = (pixels[i], pixels[i + 1], pixels[i + 2]);
+                let (a, b, c) = (captured.pixels[i], captured.pixels[i + 1], captured.pixels[i + 2]);
                 // Windows' DIBs are BGRA; the others RGBA.
                 let (r, g, b) = if cfg!(target_os = "windows") {
                     (c, b, a)
@@ -149,10 +164,15 @@ mod platform {
             .collect()
     }
 
-    /// The pixels of a rectangle of the screen, BGRA, top row first: it
-    /// captures in physical pixels, so the rectangle is scaled by the DPI of
-    /// the display it is on.
-    pub fn capture_rect(x: i32, y: i32, width: u32, height: u32) -> Result<Vec<u8>, String> {
+    /// The pixels of a rectangle of the screen and the pixels in one of its
+    /// rows, BGRA top row first: it captures in physical pixels, so the
+    /// rectangle is scaled by the DPI of the display it is on.
+    pub fn capture_rect(
+        x: i32,
+        y: i32,
+        width: u32,
+        height: u32,
+    ) -> Result<(Vec<u8>, usize), String> {
         let (x, y, width, height) = to_physical(x, y, width, height);
         let (w, h) = (width as i32, height as i32);
         unsafe {
@@ -191,7 +211,7 @@ mod platform {
             if copied == 0 {
                 Err("the screen's pixels could not be read".into())
             } else {
-                Ok(buffer)
+                Ok((buffer, w as usize))
             }
         }
     }
@@ -246,9 +266,15 @@ mod platform {
             .collect()
     }
 
-    /// The pixels of a rectangle of the screen, RGBA: the display it falls on
-    /// is captured, then the rectangle cut from it.
-    pub fn capture_rect(x: i32, y: i32, width: u32, height: u32) -> Result<Vec<u8>, String> {
+    /// The pixels of a rectangle of the screen and the pixels in one of its
+    /// rows, RGBA: the display it falls on is captured, then the rectangle
+    /// cut from it.
+    pub fn capture_rect(
+        x: i32,
+        y: i32,
+        width: u32,
+        height: u32,
+    ) -> Result<(Vec<u8>, usize), String> {
         let monitors = xcap::Monitor::all().map_err(|e| e.to_string())?;
         let monitor = monitors
             .into_iter()
@@ -270,15 +296,86 @@ mod platform {
         let pw = ((width as f64) * scale as f64) as u32;
         let ph = ((height as f64) * scale as f64) as u32;
         let (iw, ih) = (image.width(), image.height());
+        let cols = (px + pw).min(iw).saturating_sub(px) as usize;
         let mut buffer = Vec::with_capacity((pw * ph * 4) as usize);
         for row in py..(py + ph).min(ih) {
-            for col in px..(px + pw).min(iw) {
+            for col in px..px + cols as u32 {
                 let p = image.get_pixel(col, row);
                 buffer.extend_from_slice(&[p[0], p[1], p[2], p[3]]);
             }
         }
-        Ok(buffer)
+        Ok((buffer, cols))
     }
 }
 
 pub use platform::{capture_rect, displays};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A shot of an 8 × 6 point display at `scale` whose every physical
+    /// pixel's three color bytes carry the same number, so the BGRA swap
+    /// cannot matter: `value` names each pixel by where it sits.
+    fn shot(scale: f64, value: fn(usize, usize) -> usize) -> Shot {
+        let pw = (8.0 * scale).round() as usize;
+        let ph = (6.0 * scale).round() as usize;
+        let mut pixels = vec![0u8; pw * ph * 4];
+        for row in 0..ph {
+            for col in 0..pw {
+                let v = value(col, row) as u8;
+                let i = (row * pw + col) * 4;
+                pixels[i] = v;
+                pixels[i + 1] = v;
+                pixels[i + 2] = v;
+                pixels[i + 3] = 255;
+            }
+        }
+        Shot {
+            displays: vec![Captured {
+                info: DisplayInfo {
+                    x: 0,
+                    y: 0,
+                    width: 8,
+                    height: 6,
+                    scale,
+                    primary: true,
+                },
+                pixels,
+                stride: pw,
+            }],
+        }
+    }
+
+    #[test]
+    fn a_high_dpi_sample_steps_by_the_physical_width() {
+        // At 150% the point (3, 3) is the physical pixel (4, 4) of a buffer
+        // whose rows are 12 pixels wide, not the 8 points it shows.
+        let shot = shot(1.5, |col, _row| col);
+        let pixel = shot.pixel(3, 3).expect("a pixel of the display");
+        assert_eq!(pixel.r, 4);
+    }
+
+    #[test]
+    fn the_far_half_of_a_200_percent_display_has_pixels_too() {
+        // Bounds drawn with the logical size left every point past the
+        // middle of a 200% display without a pixel at all.
+        let shot = shot(2.0, |_col, row| row);
+        let pixel = shot.pixel(7, 5).expect("the far corner has a pixel too");
+        assert_eq!(pixel.r, 10); // physical (14, 10)
+    }
+
+    #[test]
+    fn a_plain_display_samples_one_to_one() {
+        let shot = shot(1.0, |col, row| col + row * 8);
+        let pixel = shot.pixel(3, 2).expect("a pixel of the display");
+        assert_eq!(pixel.r, 3 + 2 * 8);
+    }
+
+    #[test]
+    fn a_point_off_every_display_has_no_pixel() {
+        let shot = shot(2.0, |col, _row| col);
+        assert!(shot.pixel(8, 3).is_none());
+        assert!(shot.pixel(-1, 3).is_none());
+    }
+}
