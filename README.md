@@ -35,6 +35,9 @@
 - **可选的界面字体。** 设置的「界面字体」列出系统已安装的字族（Windows 用
   DirectWrite，Linux 用 Fontconfig，macOS 用 CoreText），选中后整个应用的文字
   立即切换，无需离开当前页面；「系统默认」恢复平台自带的字体。
+- **中英文界面。** 应用的文本走共享 `Text`，按当前语言翻译：默认「跟随系统」，
+  系统首选中文即说中文、其余一律按英文环境；设置页的「语言」可直接选中文或
+  English，选中即生效、无需重启，托盘菜单、提示与错误文案一并跟上。
 
 ## 目录结构
 
@@ -44,6 +47,7 @@ App.test.tsx            主窗口的无头界面测试（nsh test）
 src/App.tsx             主窗口：色板、分组、设置
 src/Picker.tsx          全屏取色器：放大镜、HEX、指针坐标
 src/picker-state.ts     主窗口与取色器共享的状态
+src/i18n.ts             双语层：中文原文作键、英文词典与语言判定
 src/library-state.ts    色板、分组、设置与快捷键注册的共享状态
 src/panel-placement.ts  取色面板在指针旁的摆放（含边缘换边）
 src/app-text.tsx        应用的 Text，套用界面字体
