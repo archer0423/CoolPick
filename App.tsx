@@ -80,12 +80,18 @@ function Root() {
 		return () => GlobalShortcut.unregisterAll();
 	});
 
-	// The tray icon, with the menu that opens the app and the picker.
+	// The tray icon, with the menu that opens the app and the picker. The
+	// tray's fate also decides how the app ends without a window: with no
+	// tray to come back to, closing the last window must end the app rather
+	// than leave a headless process with no way into it. The mode is read as
+	// the last window closes, so it moves with the setting, never after.
 	effect(() => {
 		if (!settings().tray) {
 			Tray.set(null);
+			Application.setQuitMode("lastWindowClosed");
 			return;
 		}
+		Application.setQuitMode("explicit");
 		Tray.set({
 			tooltip: "CoolPick",
 			icon: trayIcon,
@@ -120,9 +126,6 @@ function Root() {
 		});
 		return () => Tray.set(null);
 	});
-
-	// Closing the main window keeps the app in the tray.
-	Application.setQuitMode("explicit");
 
 	return (
 		<>
