@@ -94,17 +94,23 @@ cd ext/coolpick-native; cargo test
 更新提示是 NSH 自带的窗口。它用 `TextView` 渲染更新说明，所以应用必须用到这个
 组件——设置页正是这样做的，在那里展示新版本的更新说明。
 
-发布只需要一条命令：
+发布只需要一条命令，按变更的性质选 `major` / `minor` / `patch`：
 
 ```powershell
-.\scripts\release.ps1 -Version 1.1.0
+.\scripts\release.ps1 patch            # 修复：1.1.0 -> 1.1.1
+.\scripts\release.ps1 minor            # 新功能：1.1.0 -> 1.2.0
+.\scripts\release.ps1 major            # 破坏性变更：1.1.0 -> 2.0.0
 ```
 
-它从 git remote 取出仓库地址，把版本号与源码写进 `nsh.json`，为 Windows 打包，
+新版本号从 `nsh.json` 的当前版本算出（大版本进位并把小版本、修复版本归零，
+小版本进位并把修复版本归零，否则修复版本 +1），tag 用 `v<版本>`。发布前脚本会
+先在 `CHANGES.md` 里找该版本的 `# CoolPick <版本>` 段落并打印出来请你确认——
+段落不存在或为空就直接中止，此时先补 CHANGES 再重跑，仓库不会被改动（连
+build 号都不会消耗）。确认后它把版本号与源码写进 `nsh.json`，为 Windows 打包，
 用 `nsh update-manifest` 生成并签名更新清单（`latest.json` 与
 `latest.json.sig`），再用 `gh` 把压缩包与清单作为 GitHub Release 上传。清单由
 `keys/update.secret` 签名（不入库），公钥在 `nsh.json` 里，所以应用不会信任
-其他任何清单。
+其他任何清单。加 `-Draft` 先建草稿，加 `-DryRun` 只核对与预览。
 
 ## 已知限制
 

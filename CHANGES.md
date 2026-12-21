@@ -31,6 +31,11 @@ The first release of CoolPick, a screen color picker built with
 ## 修复
 
 - **更新源指向的 GitHub 仓库名修正为 `archer0423/CoolPick`**。
+
+# CoolPick 1.1.1
+
+## 修复
+
 - **关掉「关闭到托盘」后关窗留下无入口的后台进程**：退出模式原先无条件设为
   `explicit`，托盘关闭时窗口一关进程仍在，却没有任何入口能再回到应用。现退出
   模式跟随该设置：托盘开着仍是显式退出，关掉后最后一个窗口关闭即完全退出程序
