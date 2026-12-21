@@ -91,9 +91,6 @@ impl Library {
                  group_id  INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
                  PRIMARY KEY (swatch_id, group_id)
              );
-             -- What an earlier version kept one group per swatch in.
-             INSERT OR IGNORE INTO swatch_groups (swatch_id, group_id)
-                 SELECT id, group_id FROM swatches WHERE group_id IS NOT NULL;
              CREATE INDEX IF NOT EXISTS swatches_picked_at ON swatches(picked_at DESC);
              CREATE TABLE IF NOT EXISTS settings (
                  key   TEXT PRIMARY KEY,
@@ -101,6 +98,27 @@ impl Library {
              );",
         )
         .map_err(|e| e.to_string())?;
+
+        // Migrate once the one group per swatch an earlier version kept in
+        // `swatches.group_id` into the join table, and retire the column. Run
+        // on every open, as part of the schema above, the copy handed back any
+        // group a swatch had left since: leaving drops only the join row and
+        // never clears the old value, so a restarted app restored the group.
+        // The version marks the move as done — the column is read once, then
+        // emptied for good, and the join table alone owns the memberships.
+        let version: i64 = conn
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .map_err(|e| e.to_string())?;
+        if version < 1 {
+            conn.execute_batch(
+                "INSERT INTO swatch_groups (swatch_id, group_id)
+                     SELECT id, group_id FROM swatches WHERE group_id IS NOT NULL
+                 ON CONFLICT DO NOTHING;
+                 UPDATE swatches SET group_id = NULL WHERE group_id IS NOT NULL;
+                 PRAGMA user_version = 1;",
+            )
+            .map_err(|e| e.to_string())?;
+        }
         Ok(Library {
             conn: Mutex::new(conn),
         })
@@ -415,14 +433,72 @@ fn swatch_by_id(conn: &Connection, id: i64) -> Result<Option<Swatch>, String> {
 mod tests {
     use super::*;
 
-    fn temp_library() -> Library {
+    fn temp_path(name: &str) -> std::path::PathBuf {
         let path = std::env::temp_dir().join(format!(
-            "coolpick-test-{}-{:?}.db",
+            "coolpick-test-{}-{:?}-{name}.db",
             std::process::id(),
             std::thread::current().id()
         ));
-        let _ = std::fs::remove_file(&path);
-        Library::open(&path.to_string_lossy()).expect("the test database opens")
+        for suffix in ["", "-wal", "-shm"] {
+            let _ = std::fs::remove_file(format!("{}{suffix}", path.display()));
+        }
+        path
+    }
+
+    fn temp_library() -> Library {
+        Library::open(&temp_path("plain").to_string_lossy()).expect("the test database opens")
+    }
+
+    #[test]
+    fn a_group_a_swatch_left_does_not_come_back_after_a_restart() {
+        let path = temp_path("revive");
+        // A database as an earlier version left it: the swatch's one group in
+        // swatches.group_id, and the join table without the row.
+        {
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE groups (
+                     id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                     name       TEXT NOT NULL UNIQUE,
+                     created_at INTEGER NOT NULL
+                 );
+                 CREATE TABLE swatches (
+                     id        INTEGER PRIMARY KEY AUTOINCREMENT,
+                     hex       TEXT NOT NULL,
+                     name      TEXT,
+                     group_id  INTEGER REFERENCES groups(id) ON DELETE SET NULL,
+                     picked_at INTEGER NOT NULL,
+                     x         INTEGER,
+                     y         INTEGER
+                 );
+                 CREATE TABLE swatch_groups (
+                     swatch_id INTEGER NOT NULL REFERENCES swatches(id) ON DELETE CASCADE,
+                     group_id  INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+                     PRIMARY KEY (swatch_id, group_id)
+                 );
+                 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                 INSERT INTO groups (name, created_at) VALUES ('Old', 1);
+                 INSERT INTO swatches (hex, group_id, picked_at) VALUES ('#AB12CD', 1, 2);",
+            )
+            .unwrap();
+        }
+        // Opening moves the one group into the join table.
+        let lib = Library::open(&path.to_string_lossy()).unwrap();
+        let migrated = &lib.history(None, None).unwrap()[0];
+        let id = migrated.id;
+        assert_eq!(migrated.group_ids, vec![1], "the old group survives the move");
+        // The user leaves it.
+        lib.remove_swatch_group(id, 1).unwrap();
+        assert!(lib.history(Some(1), None).unwrap().is_empty());
+        drop(lib);
+        // And a restart must not put it back: the join table owns the groups
+        // now, and the old column may no longer speak after its one move.
+        let lib = Library::open(&path.to_string_lossy()).unwrap();
+        assert!(
+            lib.history(Some(1), None).unwrap().is_empty(),
+            "the left group was restored on reopening"
+        );
+        assert!(lib.history(None, None).unwrap()[0].group_ids.is_empty());
     }
 
     #[test]
