@@ -1,8 +1,8 @@
 ﻿{
 	"name": "CoolPick",
 	"id": "coolpick.archer0423.io.github",
-	"version": "1.3.0",
-	"build": 9,
+	"version": "1.3.1",
+	"build": 10,
 	"icon": "assets/icon.png",
 	"updater": {
 		"github": "archer0423/CoolPick",
