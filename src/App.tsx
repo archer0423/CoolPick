@@ -541,10 +541,15 @@ function GroupChips(props: {
 					<View
 						testID={`${props.what}-chip-${g.name}`}
 						onPress={() => props.toggle(g.name)}
+						// The checked state is a state, not a mark: the accent
+						// ground says it — no check drawn, the chip keeps its
+						// size and its name keeps its place.
+						role="checkbox"
+						accessibilityState={{ checked: inGroup }}
+						accessibilityLabel={g.name}
 						style={{
-							flexDirection: "row",
 							alignItems: "center",
-							gap: 4,
+							justifyContent: "center",
 							height: 26,
 							paddingHorizontal: 9,
 							borderRadius: 13,
@@ -557,7 +562,6 @@ function GroupChips(props: {
 								color: inGroup ? tone().onAccent : tone().tabIdleInk,
 							}}
 						>
-							{inGroup ? "✓ " : ""}
 							{g.name}
 						</Text>
 					</View>
@@ -614,7 +618,9 @@ function GroupBar(props: { swatch: Swatch }) {
 	const s = props.swatch;
 	return (
 		<GroupChips
-			what={`swatch-${s.id}`}
+			// One stable prefix for every card's chips: a card's own chip is
+			// reached by scoping, and the dialog tells itself apart below.
+			what="swatch"
 			fieldId="new-field"
 			newId="new-group"
 			bordered
@@ -976,6 +982,13 @@ function SettingsTab() {
 						{notice()}
 					</Text>
 				) : null}
+			{/* The rows scroll: the window keeps one fixed size, and nine
+			    settings plus the update notes outrun its height, so the last
+			    ones were cut off with no way to reach them. The heading and
+			    a notice stay put above; the right padding keeps the floating
+			    scrollbar off the rows. */}
+			<Scroll style={{ flex: 1 }}>
+				<View style={{ gap: 18, paddingRight: 10, paddingBottom: 12 }}>
 			{/* The language, first: it is the one setting the whole screen
 			    speaks by. auto follows the system (Chinese where the system
 			    prefers it, English wherever it does not); the two named
@@ -1358,6 +1371,8 @@ function SettingsTab() {
 					}}
 				/>
 			) : null}
+				</View>
+			</Scroll>
 		</View>
 	);
 }

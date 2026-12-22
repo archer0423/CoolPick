@@ -1,4 +1,4 @@
-// `nsh test` runs this file in a headless runner it builds with the crate:
+﻿// `nsh test` runs this file in a headless runner it builds with the crate:
 // the app's window opens as a desktop's, its library reads from SQLite, and
 // the picker's window opens on the picker's action.
 //
@@ -139,14 +139,18 @@ test("the card's group chips take it in and out", async () => {
 	const app = await seeded();
 	await ensureGroup(app, group);
 	// The first swatch is in the group; a press of its chip takes it out,
-	// and another puts it back.
+	// and another puts it back. The check is a state read, not a word: the
+	// chip is a checkbox, and its label never moves.
 	await app.press("id:swatch >> nth=0");
 	await app.wait(400);
-	expect(app.texts()).toContain(`✓ ${group}`);
-	await app.press(`✓ ${group}`);
-	expect(app.texts()).not.toContain(`✓ ${group}`);
-	await app.press(`${group} >> nth=1`);
-	expect(app.texts()).toContain(`✓ ${group}`);
+	const chip = `id:swatch-chip-${group} >> nth=0`;
+	expect(app.accessibility(chip)?.checked).toBe("true");
+	await app.press(chip);
+	await app.wait(200);
+	expect(app.accessibility(chip)?.checked).toBe("false");
+	await app.press(chip);
+	await app.wait(200);
+	expect(app.accessibility(chip)?.checked).toBe("true");
 });
 
 test("a pick while a group is shown joins it", async () => {
@@ -160,7 +164,8 @@ test("a pick while a group is shown joins it", async () => {
 	await app.wait(300);
 	await app.press("id:swatch >> nth=0");
 	await app.wait(400);
-	expect(app.texts()).toContain(`✓ ${group}`);
+	// The newest card is nth=0: its chip of the shown group reads checked.
+	expect(app.accessibility(`id:swatch-chip-${group} >> nth=0`)?.checked).toBe("true");
 });
 
 test("a single press copies and a double press renames", async () => {
@@ -284,7 +289,7 @@ test("a hand-added swatch joins its groups by the chips' +", async () => {
 	await app.type("id:add-group-field", group);
 	await app.submit("id:add-group-field");
 	await app.wait(150);
-	expect(app.texts()).toContain(`✓ ${group}`);
+	expect(app.accessibility(`id:add-group-chip-${group}`)?.checked).toBe("true");
 
 	const swatchName = name("joined");
 	await app.type("id:add-color", "#226644");
@@ -295,7 +300,8 @@ test("a hand-added swatch joins its groups by the chips' +", async () => {
 	// by its name, the newest card's name is the one just added.
 	await app.press(swatchName);
 	await app.wait(400);
-	expect(app.texts()).toContain(`✓ ${group}`);
+	// The newest card is nth=0: its chip of the group reads checked.
+	expect(app.accessibility(`id:swatch-chip-${group} >> nth=0`)?.checked).toBe("true");
 });
 
 test("the interface font reaches every text at once", async () => {
@@ -463,4 +469,30 @@ test("system theme follows the appearance the machine wears", async () => {
 	await app.press("id:theme-system");
 	await app.wait(200);
 	expect(app.spanStyle(heading).color).toBe(asSystem);
+});
+
+test("checking a chip does not move its name's text", async () => {
+	const app = await seeded();
+	const group = name("chipstable");
+	// The card bar's +: a name, Return, and the group is made with the swatch in it.
+	await app.press("id:swatch >> nth=0");
+	await app.press("id:new-group >> nth=0");
+	await app.type("id:new-field >> nth=0", group);
+	await app.submit("id:new-field >> nth=0");
+	await app.wait(200);
+	// The add dialog: the group's chip starts unchecked there.
+	await app.press("id:add");
+	await app.wait(200);
+	const chip = `id:add-group-chip-${group}`;
+	const before = app.layout(`id:add-group-chip-${group} >> text:${group}`);
+	expect(before).not.toBeNull();
+	// Checking it: the drawn check follows the name, and the name's text
+	// stays exactly where it was — the blank ✓-indent bug, where the label
+	// shifted right by the width of a checkmark many fonts do not have.
+	await app.press(chip);
+	await app.wait(200);
+	expect(app.accessibility(chip)?.checked).toBe("true");
+	const after = app.layout(`id:add-group-chip-${group} >> text:${group}`);
+	expect(after?.x).toBe(before?.x);
+	expect(after?.width).toBe(before?.width);
 });
