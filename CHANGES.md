@@ -80,3 +80,13 @@ The first release of CoolPick, a screen color picker built with
   没有这个字形，渲染成只占宽的空白，把分组名顶向右。现改为纯状态表达——勾选
   只换背景为强调色（青绿），不加任何对勾：芯片尺寸稳定，名字位置不变，屏幕
   阅读器与测试按 checkbox 状态而非文本判断。
+
+# CoolPick 1.4.0
+
+## 变更
+
+- **品牌形象换新**：应用与取色入口图标换成变色龙。系统图标（托盘、窗口、打包
+  产物，`icon.png` / `icon@x2.png`）用带浅绿圆角底板的 `chameleon_appicon`；
+  主窗口侧栏的取色按钮用透明底的 `chameleon_mascot`——配色在深浅两种面板上
+  都清晰，该按钮不再需要深色描边变体（`icon-dark.svg` 移除）。设置按钮的
+  滑杆图标保持原样，其深浅主题变体（`setting-dark.svg`）不变。
