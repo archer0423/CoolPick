@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Chameleon App Icon -->
+  <rect width="512" height="512" rx="112" fill="#C8E6C9"/>
+  <!-- Body -->
+  <ellipse cx="256" cy="280" rx="110" ry="80" fill="#66BB6A"/>
+  <!-- Head -->
+  <ellipse cx="340" cy="240" rx="60" ry="50" fill="#66BB6A"/>
+  <!-- Eye -->
+  <circle cx="360" cy="220" r="28" fill="#4CAF50"/>
+  <circle cx="360" cy="220" r="18" fill="#FFFFFF"/>
+  <circle cx="364" cy="224" r="10" fill="#2C5F8A"/>
+  <circle cx="368" cy="218" r="4" fill="#FFFFFF"/>
+  <!-- Crest -->
+  <polygon points="280,200 296,160 312,200" fill="#4CAF50"/>
+  <polygon points="300,210 316,170 332,210" fill="#4CAF50"/>
+  <!-- Legs -->
+  <ellipse cx="180" cy="340" rx="22" ry="40" fill="#4CAF50"/>
+  <ellipse cx="220" cy="350" rx="22" ry="35" fill="#4CAF50"/>
+  <ellipse cx="300" cy="350" rx="22" ry="35" fill="#4CAF50"/>
+  <ellipse cx="340" cy="340" rx="22" ry="40" fill="#4CAF50"/>
+  <!-- Tail curl -->
+  <path d="M150 290 Q80 300 90 240 Q100 180 160 200" stroke="#4CAF50" stroke-width="20" fill="none" stroke-linecap="round"/>
+</svg>

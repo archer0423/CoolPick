@@ -1,4 +1,4 @@
-﻿// `nsh test` runs this file in a headless runner it builds with the crate:
+// `nsh test` runs this file in a headless runner it builds with the crate:
 // the app's window opens as a desktop's, its library reads from SQLite, and
 // the picker's window opens on the picker's action.
 //
@@ -369,11 +369,17 @@ test("the toast shows a message and takes it away", async () => {
 test("a long font's name stays inside the field it is shown in", async () => {
 	const app = await desktop();
 	await app.press("id:settings-tab");
-	// The longest name the system has: the field is too narrow for it, and
-	// the text has to give way.
-	const family = Fonts.families().sort((a, b) => b.length - a.length)[0];
-	expect(family.length).toBeGreaterThan(10);
+	// The longest name the system really shows: the machine's longest-named
+	// font may sit beyond what the select mounts (hundreds of families),
+	// so the pick is made from the rows that are on screen. The field is
+	// too narrow for a long name, and the text has to give way.
 	await app.press("id:interface-font");
+	await app.wait(150);
+	const shown = app.texts();
+	const family = Fonts.families()
+		.filter((f) => shown.includes(f) && f.length > 10)
+		.sort((a, b) => b.length - a.length)[0];
+	expect(family).toBeTruthy();
 	await app.press(`text:${family}`);
 	await app.wait(300);
 

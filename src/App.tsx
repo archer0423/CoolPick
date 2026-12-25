@@ -63,9 +63,10 @@ import {
 } from "./theme";
 import type { ColorFormat } from "./theme";
 
-import pickerIcon from "../assets/picker.svg";
-import appIcon from "../assets/icon.svg";
-import appIconDark from "../assets/icon-dark.svg";
+// The mascot stands for the app in the picker's button: one colored
+// chameleon reads on both the light and the dark panel, so it has no dark
+// variant. The settings button keeps its sliders, tinted by the theme.
+import mascot from "../assets/chameleon_mascot.svg";
 import settingsIcon from "../assets/setting.svg";
 import settingsIconDark from "../assets/setting-dark.svg";
 
@@ -371,10 +372,7 @@ function Sidebar() {
 						gap: 6,
 					}}
 				>
-					<Image
-						src={colorScheme() === "dark" ? appIconDark : appIcon}
-						style={{ width: 20, height: 20 }}
-					/>
+					<Image src={mascot} style={{ width: 28, height: 28 }} />
 					<Text style={{ fontSize: 12, color: tone().body }}>
 						{settings().pickerShortcut.toUpperCase()}
 					</Text>
